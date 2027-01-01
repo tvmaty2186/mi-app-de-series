@@ -82,6 +82,13 @@ secciones, el filtro, la búsqueda y su segunda página, los capítulos (62, de 
 cuales 52 pagos), la reproducción de un capítulo gratuito y qué pasa si la API no
 responde.
 
+### Paso 7. Pasar la app conectada a `main`
+
+- **Qué:** con el visto bueno del dueño del repositorio, los cambios del paso 6 se
+  pasaron a `main`.
+- **Efecto en la app publicada:** usa la versión nueva, pero muestra el catálogo de
+  demostración hasta que la API esté alojada en un servidor.
+
 ## Cómo ejecutar la app con la API
 
 Hace falta Node.js 18 o superior. Desde la raíz del repositorio:
