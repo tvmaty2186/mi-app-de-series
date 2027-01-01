@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0a0e">
+<meta name="description" content="Catálogo y reproductor HLS para short dramas.">
+<title>Series.live</title>
+<style>
+:root{--bg:#0a0a0e;--card:#14141b;--line:#23232f;--pink:#ff2d78;--tx:#e8e8ef;--mut:#8b8b9c;--warn:#ffb347;--ok:#4ade80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#app{padding:14px 16px 40px;max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:4px 0 12px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--pink);box-shadow:0 0 12px var(--pink)}
+h1{font-size:19px;margin:0;letter-spacing:-.4px}
+h1 span{color:var(--pink)}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:8px 14px;transition:border-color .15s}
+button:hover:not(:disabled){border-color:var(--pink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.ghost{background:transparent}
+.small{padding:5px 10px;font-size:12px}
+.primary{background:var(--pink);border-color:var(--pink);color:#fff;width:100%;margin-top:12px;font-weight:600}
+.searchbar{display:flex;gap:8px;margin:14px 0}
+.mtop{margin:10px 0 0}
+input,select{flex:1;min-width:0;background:#101018;border:1px solid var(--line);color:var(--tx);border-radius:9px;padding:9px 12px;font:inherit}
+input:focus,select:focus{outline:none;border-color:var(--pink)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:thin}
+.chip{padding:6px 13px;font-size:12px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.chip.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin-bottom:10px;flex-wrap:wrap}
+.tag{border:1px solid var(--line);border-radius:20px;padding:2px 8px;font-size:10.5px}
+.tag.bad{border-color:var(--warn);color:var(--warn)}
+.tag.good{border-color:var(--ok);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px}
+.card{cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;border-radius:10px}
+.thumb{aspect-ratio:2/3;border-radius:10px;border:1px solid var(--line);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card:hover .thumb,.card:focus-visible .thumb{border-color:var(--pink)}
+.ini{font-size:26px;font-weight:800;color:rgba(255,255,255,.5);letter-spacing:-1px}
+.ct{font-size:12px;margin-top:6px;line-height:1.3;color:#cfcfdb}
+.ce{font-size:10.5px;color:var(--mut);margin-top:2px}
+.empty{grid-column:1/-1;padding:26px 8px;text-align:center;color:var(--mut);font-size:13px;line-height:1.6}
+.cfg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+.cfgrow{margin-bottom:9px}
+.cfgrow.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cfgrow label{display:block;font-size:10.5px;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.cfgrow input,.cfgrow select{width:100%}
+.hint{font-size:12px;color:var(--mut);margin:0 0 10px;line-height:1.6}
+.note{font-size:11.5px;border-radius:9px;padding:8px 10px;margin:0 0 10px;line-height:1.55;border:1px solid var(--line);background:#101018}
+.note.warn{border-color:rgba(255,179,71,.4);color:var(--warn)}
+#detail{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0}
+#detail h2{font-size:16px;margin:0 0 6px;line-height:1.3}
+.dmeta{font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.syn{font-size:13px;color:#b9b9c7;line-height:1.55}
+.rowbtns{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.eps{display:flex;flex-wrap:wrap;gap:7px}
+.ep{padding:7px 11px;font-size:12px}
+.player{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:16px 0}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:12.5px;flex-wrap:wrap}
+.pbtns{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap}
+video{width:100%;max-height:70vh;background:#000;border-radius:9px;display:block}
+video.v916{aspect-ratio:9/16}
+video.v169{aspect-ratio:16/9}
+pre{background:#0e0e14;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:300px;overflow:auto}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--pink);color:#fff;padding:9px 18px;border-radius:20px;font-size:13px;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+footer{margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<header>
+  <div class="brand"><span class="dot"></span><h1>Series<span>.live</span></h1></div>
+  <button id="btnCfg" class="ghost" aria-label="Configuración" aria-expanded="false">⚙</button>
+</header>
+
+<div class="searchbar">
+  <input id="q" placeholder="Filtrar el catálogo..." autocomplete="off" aria-label="Filtrar catálogo local">
+  <button id="btnSearch" class="small">Buscar API</button>
+</div>
+
+<div class="chips" id="chips" role="group" aria-label="Géneros"></div>
+
+<section id="tabFeed" aria-live="polite">
+  <div class="meta">
+    <span id="count"></span>
+    <span class="tag" id="sourceTag">catálogo local</span>
+    <span class="tag bad" id="hostWarn">host sin verificar</span>
+  </div>
+  <div id="grid" class="grid"></div>
+  <div class="searchbar mtop hidden" id="pagerWrap">
+    <button id="btnMore" class="ghost">Más resultados</button>
+  </div>
+</section>
+
+<section id="detail" class="hidden" aria-live="polite"></section>
+
+<section id="panelCfg" class="cfg hidden">
+  <p class="hint">La configuración ya viene cargada. Podés cambiarla y guardarla en este navegador.</p>
+
+  <div class="cfgrow"><label for="cHost">Host API</label>
+    <input id="cHost" value="https://www.reelshort.com" placeholder="https://www.reelshort.com">
+  </div>
+  <div class="cfgrow two">
+    <div><label for="cChannel">channelId</label><input id="cChannel" value="WEB41001"></div>
+    <div><label for="cVer">clientVer</label><input id="cVer" value="2.4.00"></div>
+  </div>
+  <div class="cfgrow two">
+    <div><label for="cApiVer">apiVersion</label><input id="cApiVer" value="1.0.4"></div>
+    <div><label for="cLang">lang</label><input id="cLang" value="en"></div>
+  </div>
+  <div class="cfgrow"><label for="cSecret">Secret</label><input id="cSecret" value="zj8N6zKEdrK8d1MxwHSvExdgQ868q1yT"></div>
+  <div class="cfgrow two">
+    <div><label for="cUid">uid</label><input id="cUid" value="0"></div>
+    <div><label for="cSession">session</label><input id="cSession" value=""></div>
+  </div>
+  <div class="cfgrow two">
+    <div><label for="cSkew">Desfase de reloj (s)</label><input id="cSkew" type="number" step="1" value="0"></div>
+    <div><label for="cOffset">offset inicial</label><input id="cOffset" type="number" step="1" value="0"></div>
+  </div>
+  <div class="cfgrow"><label for="cProxy">Proxy CORS</label>
+    <select id="cProxy">
+      <option value="">directo (sin proxy)</option>
+      <option value="custom">proxy propio</option>
+    </select>
+  </div>
+  <div class="cfgrow hidden" id="proxyCustomRow">
+    <label for="cProxyTpl">Plantilla de proxy</label>
+    <input id="cProxyTpl" value="" placeholder="https://tu-worker.workers.dev/?url={url}">
+  </div>
+  <p class="note" id="proxyNote"></p>
+
+  <div class="cfgrow"><label for="cSearch">Buscar</label><input id="cSearch" value="/api/v1/novel/search?keyword={q}&offset={offset}&limit={limit}"></div>
+  <div class="cfgrow"><label for="cChap">Capítulos</label><input id="cChap" value="/api/v1/novel/chapter/list?bookId={id}"></div>
+  <div class="cfgrow"><label for="cPlay">Reproducir</label><input id="cPlay" value="/api/v1/novel/chapter/play?chapterId={cid}"></div>
+
+  <div class="rowbtns">
+    <button id="btnSave" class="primary" style="margin-top:0">Guardar</button>
+  </div>
+  <div class="rowbtns">
+    <button id="btnTest" class="ghost small">Probar conexión</button>
+    <button id="btnSign" class="ghost small">Ver firma</button>
+    <button id="btnExport" class="ghost small">Exportar config</button>
+    <button id="btnImport" class="ghost small">Importar config</button>
+  </div>
+</section>
+
+<section id="player" class="player hidden" aria-live="polite">
+  <div class="phead">
+    <div id="pTitle">-</div>
+    <div class="pbtns">
+      <select id="pAspect" aria-label="Relación de aspecto" style="font-size:11px;padding:4px 6px;flex:0 0 auto;width:auto">
+        <option value="auto">auto</option>
+        <option value="v916">9:16</option>
+        <option value="v169">16:9</option>
+      </select>
+      <button id="btnCopy" class="ghost small">Copiar</button>
+      <button id="btnTab" class="ghost small">Abrir</button>
+      <button id="btnClose" class="ghost small">Cerrar</button>
+    </div>
+  </div>
+  <video id="video" class="v916" controls playsinline crossorigin="anonymous"></video>
+  <div class="searchbar mtop">
+    <input id="m3u8" placeholder="Pegá un .m3u8 para reproducir">
+    <button id="btnPlayManual">Ver</button>
+  </div>
+</section>
+
+<section id="tabLog" class="hidden"><pre id="log"></pre></section>
+<footer>
+  <button id="btnLog" class="ghost small">Diagnóstico</button>
+  <button id="btnReset" class="ghost small">Borrar config</button>
+</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+"use strict";
+
+const $ = s => document.querySelector(s);
+const enc = new TextEncoder();
+const MAXLOG = 200;
+
+function esc(v){
+  return String(v == null ? "" : v)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function hash(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return Math.abs(h); }
+function initials(t){
+  const w = t.split(/\s+/).filter(x => x.length > 2).slice(0,2).map(x => x[0]);
+  return (w.join("") || t.slice(0,2)).toUpperCase();
+}
+function log(...a){
+  const el = $("#log");
+  const line = a.map(x => typeof x === "string" ? x : JSON.stringify(x, null, 2)).join(" ");
+  el.textContent = (line + "\n" + el.textContent).split("\n").slice(0, MAXLOG).join("\n");
+}
+function toast(t){
+  document.querySelectorAll(".toast").forEach(n => n.remove());
+  const d = document.createElement("div");
+  d.className = "toast"; d.textContent = t;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+}
+function debounce(fn, ms){ let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+function hex(buf){ return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join(""); }
+
+async function hmacSHA256(str, secret){
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(str));
+  return hex(sig);
+}
+
+const DEFAULTS = {
+  host:"https://www.reelshort.com", channel:"WEB41001", ver:"2.4.00", apiVer:"1.0.4",
+  lang:"en", secret:"zj8N6zKEdrK8d1MxwHSvExdgQ868q1yT", uid:"0", session:"",
+  skew:"0", offset:"0", proxy:"", proxyTpl:"",
+  search:"/api/v1/novel/search?keyword={q}&offset={offset}&limit={limit}",
+  chap:"/api/v1/novel/chapter/list?bookId={id}",
+  play:"/api/v1/novel/chapter/play?chapterId={cid}"
+};
+const FIELDS = {
+  host:"#cHost", channel:"#cChannel", ver:"#cVer", apiVer:"#cApiVer", lang:"#cLang",
+  secret:"#cSecret", uid:"#cUid", session:"#cSession",
+  skew:"#cSkew", offset:"#cOffset", proxy:"#cProxy", proxyTpl:"#cProxyTpl",
+  search:"#cSearch", chap:"#cChap", play:"#cPlay"
+};
+const cfg = { ...DEFAULTS };
+
+let devId = localStorage.getItem("rs_devid");
+if (!devId){ devId = Math.random().toString(36).slice(2, 14); localStorage.setItem("rs_devid", devId); }
+
+function readCfg(){
+  for (const k in FIELDS) cfg[k] = ($(FIELDS[k]).value ?? "").trim();
+  return cfg;
+}
+function writeCfg(){
+  for (const k in FIELDS) $(FIELDS[k]).value = cfg[k] ?? "";
+  syncProxyUI();
+}
+function syncProxyUI(){
+  const isCustom = cfg.proxy === "custom";
+  $("#proxyCustomRow").classList.toggle("hidden", !isCustom);
+  const note = $("#proxyNote");
+  if (cfg.proxy === ""){ note.textContent = ""; note.classList.add("hidden"); return; }
+  note.classList.remove("hidden");
+  note.textContent = "Con proxy propio el navegador no bloquea la petición.";
+}
+
+function buildCanonical(params){
+  const entries = Object.entries(params)
+    .filter(([k,v]) => v !== "" && v !== null && v !== undefined && v !== "null")
+    .map(([k,v]) => [k, typeof v === "object" ? JSON.stringify(v) : String(v)])
+    .sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0);
+  return entries.map(([k,v]) => `${k}=${v}`).join("&");
+}
+
+async function makeHeaders(method, path, bodyObj = null){
+  const ts = Math.floor(Date.now()/1000) + parseInt(cfg.skew || "0", 10);
+  const headers = {
+    "apiVersion": cfg.apiVer,
+    "channelId": cfg.channel,
+    "clientVer": cfg.ver,
+    "devId": devId,
+    "lang": cfg.lang,
+    "ts": String(ts),
+    "uid": cfg.uid || "0",
+    "session": cfg.session || ""
+  };
+  const payload = { ...headers, ...(bodyObj || {}) };
+  const canonical = buildCanonical(payload);
+  log("canonical:", canonical);
+  const sign = await hmacSHA256(canonical, cfg.secret);
+  log("sign:", sign);
+  headers["sign"] = sign;
+  return headers;
+}
+
+function proxyUrl(url){
+  if (!cfg.proxy) return url;
+  if (cfg.proxy === "custom"){
+    return (cfg.proxyTpl || "").replace("{url}", encodeURIComponent(url));
+  }
+  return cfg.proxy.replace("{url}", encodeURIComponent(url));
+}
+
+async function apiFetch(path, {method = "GET", body = null} = {}){
+  const url = cfg.host.replace(/\/$/,"") + path;
+  const headers = await makeHeaders(method, path, body);
+  const opts = { method, headers: { ...headers } };
+  if (body){
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const finalUrl = proxyUrl(url);
+  log("fetch:", method, finalUrl);
+  const res = await fetch(finalUrl, opts);
+  const text = await res.text();
+  log("status:", res.status, "body:", text.slice(0, 500));
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0,200)}`);
+  try { return JSON.parse(text); } catch { return text; }
+}
+
+const LOCAL = [
+  {id:"11", title:"Married to the Mafia", genre:"romance", eps:12},
+  {id:"12", title:"The Substitute Bride", genre:"romance", eps:10},
+  {id:"13", title:"Revenge of the CEO", genre:"drama", eps:15},
+  {id:"14", title:"My Secret Billionaire Husband", genre:"romance", eps:8},
+  {id:"15", title:"The Hidden Heiress", genre:"drama", eps:11},
+  {id:"16", title:"Fake Marriage, Real Love", genre:"romance", eps:9},
+  {id:"17", title:"The CEO's Secret Baby", genre:"drama", eps:14},
+  {id:"18", title:"Love After Divorce", genre:"romance", eps:7}
+];
+
+let state = { filter:"", genre:"", items:[...LOCAL], offset:0 };
+
+function coverColor(t){
+  const h = hash(t) % 360;
+  return `linear-gradient(135deg,hsl(${h},45%,25%),hsl(${(h+40)%360},45%,15%))`;
+}
+function renderChips(){
+  const genres = [...new Set(state.items.map(x => x.genre).filter(Boolean))];
+  const wrap = $("#chips");
+  wrap.innerHTML = `<button class="chip ${state.genre===""?"on":""}" data-g="">Todos</button>` +
+    genres.map(g => `<button class="chip ${state.genre===g?"on":""}" data-g="${esc(g)}">${esc(g)}</button>`).join("");
+  wrap.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    state.genre = b.dataset.g;
+    renderChips();
+    renderGrid();
+  });
+}
+function renderGrid(){
+  const q = state.filter.toLowerCase();
+  const items = state.items.filter(x =>
+    (!state.genre || x.genre === state.genre) &&
+    (!q || (x.title||"").toLowerCase().includes(q))
+  );
+  $("#count").textContent = `${items.length} series`;
+  const grid = $("#grid");
+  if (!items.length){
+    grid.innerHTML = `<div class="empty">No hay resultados.<br>Probá con "Buscar API".</div>`;
+    return;
+  }
+  grid.innerHTML = items.map(x => `
+    <button class="card" data-id="${esc(x.id)}">
+      <div class="thumb" style="background:${coverColor(x.title)}">
+        <span class="ini">${esc(initials(x.title))}</span>
+      </div>
+      <div class="ct">${esc(x.title)}</div>
+      <div class="ce">${x.eps ? esc(x.eps)+" cap." : ""}</div>
+    </button>
+  `).join("");
+  grid.querySelectorAll(".card").forEach(b => b.onclick = () => openDetail(b.dataset.id));
+}
+
+async function openDetail(id){
+  const item = state.items.find(x => x.id === id) || {id, title:"?", genre:""};
+  const detail = $("#detail");
+  detail.classList.remove("hidden");
+  detail.innerHTML = `
+    <h2>${esc(item.title)}</h2>
+    <div class="dmeta"><span>${esc(item.genre)}</span>${item.eps?`<span>${esc(item.eps)} capítulos</span>`:""}</div>
+    <p class="syn">Cargando capítulos...</p>
+    <div class="rowbtns">
+      <button id="btnLoadEps" class="small">Cargar capítulos de la API</button>
+      <button id="btnCloseDetail" class="ghost small">Cerrar</button>
+    </div>
+    <div class="eps" id="eps"></div>
+  `;
+  $("#btnCloseDetail").onclick = () => detail.classList.add("hidden");
+  $("#btnLoadEps").onclick = () => loadChapters(id);
+  detail.scrollIntoView({behavior:"smooth"});
+}
+
+async function loadChapters(bookId){
+  const box = $("#eps");
+  box.innerHTML = "Cargando...";
+  try {
+    const path = cfg.chap.replace("{id}", encodeURIComponent(bookId));
+    const data = await apiFetch(path);
+    const list = walkFind(data, "chapter") || walkFind(data, "list") || [];
+    if (!Array.isArray(list) || !list.length){
+      box.innerHTML = "<span>Sin capítulos en la respuesta. Revisá el log.</span>";
+      return;
+    }
+    box.innerHTML = list.map(c => {
+      const cid = c.id ?? c.chapterId ?? c.cid;
+      const num = c.index ?? c.number ?? c.chapterIndex ?? "?";
+      return `<button class="ep" data-cid="${esc(cid)}">Cap. ${esc(num)}</button>`;
+    }).join("");
+    box.querySelectorAll(".ep").forEach(b => b.onclick = () => playChapter(b.dataset.cid));
+  } catch(e){
+    box.innerHTML = `<span>Error: ${esc(e.message)}</span>`;
+  }
+}
+
+async function playChapter(cid){
+  try {
+    const path = cfg.play.replace("{cid}", encodeURIComponent(cid));
+    const data = await apiFetch(path);
+    const url = findPlay(data);
+    if (!url) return toast("No se encontró .m3u8 en la respuesta");
+    playUrl(url);
+  } catch(e){
+    toast("Error: " + e.message);
+  }
+}
+function findPlay(data){
+  const urls = [];
+  walk(data, v => {
+    if (typeof v === "string" && /\.m3u8(\?|$)/i.test(v)) urls.push(v);
+  });
+  if (!urls.length) return null;
+  const score = u => {
+    let s = 0;
+    if (/trailer|preview|teaser/i.test(u)) s -= 10;
+    if (/master|playlist|index/i.test(u)) s += 5;
+    return s;
+  };
+  urls.sort((a,b) => score(b) - score(a));
+  return urls[0];
+}
+function walk(obj, fn){
+  if (!obj || typeof obj !== "object") return;
+  for (const k in obj){
+    const v = obj[k];
+    if (v && typeof v === "object") walk(v, fn);
+    else fn(v, k);
+  }
+}
+function walkFind(obj, keyHint){
+  let found = null;
+  walk(obj, (v, k) => {
+    if (found) return;
+    if (k === keyHint && Array.isArray(v)) found = v;
+  });
+  return found;
+}
+function playUrl(url){
+  const player = $("#player");
+  player.classList.remove("hidden");
+  const video = $("#video");
+  $("#pTitle").textContent = url.split("/").pop();
+  if (window.Hls && Hls.isSupported()){
+    const hls = new Hls();
+    hls.loadSource(url);
+    hls.attachMedia(video);
+  } else {
+    video.src = url;
+  }
+  player.scrollIntoView({behavior:"smooth"});
+}
+
+async function searchApi(q){
+  const offset = state.offset;
+  const path = cfg.search
+    .replace("{q}", encodeURIComponent(q))
+    .replace("{offset}", offset)
+    .replace("{limit}", "20");
+  try {
+    const data = await apiFetch(path);
+    const list = walkFind(data, "list") || walkFind(data, "books") || walkFind(data, "novels") || [];
+    if (!Array.isArray(list)) return toast("Respuesta sin lista reconocible");
+    const mapped = list.map(x => ({
+      id: String(x.id ?? x.bookId ?? x.novelId ?? ""),
+      title: x.title ?? x.name ?? x.bookName ?? "?",
+      genre: x.genre ?? x.category ?? "",
+      eps: x.chapterCount ?? x.eps ?? null
+    })).filter(x => x.id);
+    state.items = mapped;
+    state.offset = offset + mapped.length;
+    $("#sourceTag").textContent = "resultados API";
+    renderChips();
+    renderGrid();
+  } catch(e){
+    toast("Error búsqueda: " + e.message);
+  }
+}
+
+$("#q").addEventListener("input", debounce(e => {
+  state.filter = e.target.value.trim();
+  renderGrid();
+}, 150));
+
+$("#btnSearch").onclick = () => {
+  const q = $("#q").value.trim();
+  if (!q) return toast("Escribí algo para buscar");
+  state.offset = 0;
+  searchApi(q);
+};
+
+$("#btnMore").onclick = () => {
+  const q = $("#q").value.trim();
+  if (!q) return;
+  searchApi(q);
+};
+
+$("#btnCfg").onclick = () => {
+  const p = $("#panelCfg");
+  p.classList.toggle("hidden");
+  $("#btnCfg").setAttribute("aria-expanded", !p.classList.contains("hidden"));
+};
+
+$("#btnSave").onclick = () => {
+  readCfg();
+  localStorage.setItem("rs_cfg", JSON.stringify(cfg));
+  toast("Config guardada");
+};
+
+$("#btnReset").onclick = () => {
+  localStorage.removeItem("rs_cfg");
+  Object.assign(cfg, DEFAULTS);
+  writeCfg();
+  toast("Config borrada");
+};
+
+$("#btnTest").onclick = async () => {
+  readCfg();
+  try {
+    const r = await apiFetch("/api/v1/novel/search?keyword=love&offset=0&limit=1");
+    log("test ok:", r);
+    toast("Conexión OK");
+  } catch(e){
+    toast("Fallo: " + e.message);
+  }
+};
+
+$("#btnSign").onclick = async () => {
+  readCfg();
+  const h = await makeHeaders("GET", "/api/v1/novel/search");
+  log("headers de prueba:", h);
+  toast("Firma en Diagnóstico");
+};
+
+$("#btnExport").onclick = () => {
+  readCfg();
+  const blob = new Blob([JSON.stringify(cfg, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "series-config.json";
+  a.click();
+};
+
+$("#btnImport").onclick = () => {
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = ".json";
+  inp.onchange = async () => {
+    const f = inp.files[0];
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      Object.assign(cfg, DEFAULTS, data);
+      writeCfg();
+      localStorage.setItem("rs_cfg", JSON.stringify(cfg));
+      toast("Config importada");
+    } catch(e){ toast("JSON inválido"); }
+  };
+  inp.click();
+};
+
+$("#btnLog").onclick = () => {
+  $("#tabLog").classList.toggle("hidden");
+  if (!$("#tabLog").classList.contains("hidden")) $("#tabLog").scrollIntoView({behavior:"smooth"});
+};
+
+$("#btnClose").onclick = () => {
+  $("#player").classList.add("hidden");
+  const v = $("#video");
+  v.pause(); v.src = "";
+};
+$("#btnCopy").onclick = () => {
+  navigator.clipboard.writeText($("#video").src).then(()=>toast("Copiado"));
+};
+$("#btnTab").onclick = () => window.open($("#video").src, "_blank");
+$("#btnPlayManual").onclick = () => {
+  const u = $("#m3u8").value.trim();
+  if (u) playUrl(u);
+};
+$("#pAspect").onchange = e => {
+  const v = $("#video");
+  v.classList.remove("v916","v169");
+  if (e.target.value !== "auto") v.classList.add(e.target.value);
+};
+
+(function init(){
+  try {
+    const saved = JSON.parse(localStorage.getItem("rs_cfg") || "{}");
+    Object.assign(cfg, DEFAULTS, saved);
+  } catch {}
+  writeCfg();
+  renderChips();
+  renderGrid();
+  log("init ok, host:", cfg.host);
+})();
+</script>
+</body>
+</html>
