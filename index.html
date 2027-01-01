@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Series.live</title>
+<style>
+  :root{--bg:#0a0a0e;--card:#14141b;--line:#23232f;--pink:#ff2d78;--tx:#e8e8ef;--mut:#8b8b9c;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  #app{padding:14px 16px 30px;max-width:760px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;padding:4px 0 12px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:9px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--pink);box-shadow:0 0 12px var(--pink)}
+  h1{font-size:19px;margin:0;letter-spacing:-.4px}
+  h1 span{color:var(--pink)}
+  button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--tx);padding:9px 14px}
+  button:hover{border-color:var(--pink)}
+  .ghost{background:transparent}
+  .small{padding:5px 10px;font-size:12px}
+  .primary{background:var(--pink);border-color:var(--pink);color:#fff;width:100%;margin-top:12px;font-weight:600}
+  .searchbar{display:flex;gap:8px;margin:14px 0}
+  .mtop{margin:10px 0 0}
+  input,select{flex:1;min-width:0;background:#101018;border:1px solid var(--line);color:var(--tx);border-radius:9px;padding:10px 12px;font:inherit;font-size:13px}
+  input:focus,select:focus{outline:none;border-color:var(--pink)}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+  .chip{padding:6px 13px;font-size:12px;border-radius:20px;white-space:nowrap}
+  .chip.on{background:var(--pink);border-color:var(--pink);color:#fff}
+  .meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin-bottom:10px}
+  .taglocal{border:1px solid var(--line);border-radius:20px;padding:2px 8px;font-size:10.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px}
+  .card{cursor:pointer}
+  .thumb{aspect-ratio:2/3;border-radius:10px;border:1px solid var(--line);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .card:hover .thumb{border-color:var(--pink)}
+  .ini{font-size:26px;font-weight:800;color:rgba(255,255,255,.5);letter-spacing:-1px}
+  .gb{position:absolute;top:7px;left:7px;font-size:9px;font-style:normal;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:20px;color:#ddd}
+  .ct{font-size:12px;margin-top:6px;line-height:1.3;color:#cfcfdb}
+  .ce{font-size:10.5px;color:var(--mut);margin-top:2px}
+  .empty{grid-column:1/-1;padding:26px 8px;text-align:center;color:var(--mut);font-size:13px}
+  .cfg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+  .cfgrow{margin-bottom:9px}
+  .cfgrow.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cfgrow label{display:block;font-size:10.5px;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+  .cfgrow input,.cfgrow select{width:100%}
+  .hint{font-size:12px;color:var(--mut);margin:0 0 10px}
+  #detail{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0}
+  #detail h2{font-size:16px;margin:0 0 6px;line-height:1.3}
+  .dmeta{font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:8px}
+  .syn{font-size:13px;color:#b9b9c7;line-height:1.55}
+  .rowbtns{display:flex;gap:8px;margin:10px 0}
+  .eps{display:flex;flex-wrap:wrap;gap:7px}
+  .ep{padding:7px 11px;font-size:12px}
+  .ep.locked{color:var(--mut)}
+  .player{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:16px 0}
+  .phead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:12.5px}
+  .pbtns{display:flex;gap:6px;flex-shrink:0}
+  video{width:100%;max-height:400px;background:#000;border-radius:9px;aspect-ratio:9/16}
+  pre{background:#0e0e14;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-all;color:#9fd;max-height:420px;overflow:auto}
+  .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--pink);color:#fff;padding:9px 16px;border-radius:20px;font-size:12.5px;z-index:9}
+  footer{margin-top:20px;text-align:center}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><span class="dot"></span><h1>Series<span>.live</span></h1></div>
+    <button id="btnCfg" class="ghost">⚙</button>
+  </header>
+
+  <div class="searchbar">
+    <input id="q" placeholder="Filtrar el catálogo..." autocomplete="off">
+    <button id="btnApi" class="ghost">API</button>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <section id="tabFeed">
+    <div class="meta"><span id="count"></span> <span class="taglocal">catálogo local</span></div>
+    <div id="grid" class="grid"></div>
+  </section>
+
+  <section id="detail" class="hidden"></section>
+
+  <section id="panelCfg" class="cfg hidden">
+    <p class="hint">Opcional. Con esto los capítulos y las portadas salen del servidor real.</p>
+    <div class="cfgrow"><label>Host API</label><input id="cHost" value="https://api.reelshort.com"></div>
+    <div class="cfgrow two">
+      <div><label>appId</label><input id="cAppId" value="WEB41001"></div>
+      <div><label>clientVer</label><input id="cVer" value="2.4.00"></div>
+    </div>
+    <div class="cfgrow two">
+      <div><label>Secreto HMAC</label><input id="cSecret" placeholder="del decompilado"></div>
+      <div><label>Cadena a firmar</label><input id="cTpl" value="{path}{ts}"></div>
+    </div>
+    <div class="cfgrow two">
+      <div><label>uid</label><input id="cUid" value="0"></div>
+      <div><label>session</label><input id="cSession" placeholder="opcional"></div>
+    </div>
+    <div class="cfgrow"><label>Proxy CORS</label>
+      <select id="cProxy">
+        <option value="https://corsproxy.io/?url={url}">corsproxy.io</option>
+        <option value="https://api.allorigins.win/raw?url={url}">allorigins (sin headers)</option>
+        <option value="">directo</option>
+      </select>
+    </div>
+    <div class="cfgrow"><label>Buscar</label><input id="cSearch" value="/api/v1/novel/search?keyword={q}"></div>
+    <div class="cfgrow"><label>Capítulos</label><input id="cChap" value="/api/v1/novel/chapter/list?bookId={id}"></div>
+    <div class="cfgrow"><label>Reproducir</label><input id="cPlay" value="/api/v1/novel/chapter/play?chapterId={cid}"></div>
+    <button id="btnSave" class="primary">Guardar</button>
+  </section>
+
+  <section id="player" class="player hidden">
+    <div class="phead">
+      <div id="pTitle">—</div>
+      <div class="pbtns">
+        <button id="btnCopy" class="ghost small">Copiar</button>
+        <button id="btnClose" class="ghost small">Cerrar</button>
+      </div>
+    </div>
+    <video id="video" controls playsinline></video>
+    <div class="searchbar mtop">
+      <input id="m3u8" placeholder="Pegá un .m3u8 para reproducir">
+      <button id="btnPlayManual">Ver</button>
+    </div>
+  </section>
+
+  <section id="tabLog" class="hidden"><pre id="log"></pre></section>
+  <footer><button id="btnLog" class="ghost small">Diagnóstico</button></footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const CAT = [
+  {t:"The Double Life of My Billionaire Husband",g:"Billionaire",e:82,s:"Ella descubre que su marido mediocre es el hombre más rico de la ciudad."},
+  {t:"Fated to My Forbidden Alpha",g:"Werewolf",e:76,s:"Una humana marcada por un alfa que su manada le prohíbe amar."},
+  {t:"Married to the Mafia",g:"Mafia",e:90,s:"Un matrimonio arreglado con el capo que juró protegerla y destruirla."},
+  {t:"The Substitute Bride",g:"Revenge",e:68,s:"La hermana reemplazada en el altar decide cobrar cada humillación."},
+  {t:"Never Divorce a Secret Billionaire Heiress",g:"Billionaire",e:94,s:"Su ex la cree pobre. Ella firma los cheques que lo salvan."},
+  {t:"Rejected by the Alpha King",g:"Werewolf",e:71,s:"Rechazada en la luna llena, vuelve siendo más fuerte que el rey."},
+  {t:"Trapped in the Billionaire's Game",g:"Billionaire",e:88,s:"Un contrato de un año con reglas que ninguno de los dos respeta."},
+  {t:"Blood Contract",g:"Mafia",e:64,s:"Firmó con sangre. Ahora el heredero reclama lo que es suyo."},
+  {t:"The CEO's Secret Wife",g:"Billionaire",e:79,s:"Casados en secreto, en la oficina son extraños. Hasta que ella renuncia."},
+  {t:"My Boss's Daughter",g:"Campus",e:58,s:"El pasante y la hija del jefe, entre pasillos y apellidos."},
+  {t:"The Heiress Revenge",g:"Revenge",e:73,s:"Volvió con otro nombre y una lista de nombres para tachar."},
+  {t:"Sold to the Cold Duke",g:"Romance",e:66,s:"Subastada para pagar deudas, el duque la compra sin mirarla."},
+  {t:"Campus Crush: Senior's Secret",g:"Campus",e:52,s:"El chico intocable del campus guarda un secreto que la involucra."},
+  {t:"The Luna Who Ran",g:"Werewolf",e:85,s:"Huyó de la manada la noche de la boda. Él no dejó de buscarla."},
+  {t:"Divorced, Not Broken",g:"Revenge",e:70,s:"Le devolvieron los papeles y ella abrió su propia empresa enfrente."},
+  {t:"The Billionaire's Nanny",g:"Billionaire",e:61,s:"Cuida a su hija. Él no sabe que la conoció antes de perder la memoria."},
+  {t:"Breaking the Ice",g:"Romance",e:57,s:"El jugador más frío del equipo y la fisioterapeuta que lo derrite."},
+  {t:"Second Chance at the Altar",g:"Romance",e:63,s:"El mismo altar, el mismo hombre, cinco años después."}
+];
+CAT.forEach((c,i)=>{ c.id='l'+(i+1); c.free=6; });
+
+const GENRES=["Todos","Romance","Billionaire","Werewolf","Mafia","Revenge","Campus"];
+let filter="Todos", query="", hls=null, currentM3u8="";
+
+const S={host:$('#cHost'),appId:$('#cAppId'),ver:$('#cVer'),secret:$('#cSecret'),tpl:$('#cTpl'),
+  uid:$('#cUid'),session:$('#cSession'),proxy:$('#cProxy'),search:$('#cSearch'),chap:$('#cChap'),play:$('#cPlay')};
+const KEYS=Object.keys(S);
+let devId=localStorage.getItem('rs_devid');
+if(!devId){ devId=Math.random().toString(36).slice(2,14); localStorage.setItem('rs_devid',devId); }
+
+function log(...a){ const el=$('#log');
+  el.textContent=a.map(x=>typeof x==='string'?x:JSON.stringify(x,null,2)).join(' ')+'\n'+el.textContent; }
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t;
+  document.body.appendChild(d); setTimeout(()=>d.remove(),2000); }
+function hash(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return Math.abs(h); }
+function initials(t){ return t.split(' ').filter(w=>w.length>2).slice(0,2).map(w=>w[0].toUpperCase()).join(''); }
+
+function render(){
+  const grid=$('#grid');
+  const list=CAT.filter(c=>(filter==="Todos"||c.g===filter)&&c.t.toLowerCase().includes(query.toLowerCase()));
+  $('#count').textContent=list.length+" series";
+  grid.innerHTML='';
+  if(!list.length){ grid.innerHTML='<div class="empty">Nada con ese filtro.</div>'; return; }
+  list.forEach(c=>{
+    const h=hash(c.t)%360;
+    const el=document.createElement('div'); el.className='card';
+    el.innerHTML=`<div class="thumb" style="background:linear-gradient(160deg,hsl(${h} 55% 22%),hsl(${(h+50)%360} 45% 9%))">
+      <span class="ini">${initials(c.t)}</span><em class="gb">${c.g}</em></div>
+      <div class="ct">${c.t}</div><div class="ce">${c.e} cap.</div>`;
+    el.onclick=()=>openDetail(c);
+    grid.appendChild(el);
+  });
+}
+function chips(){
+  const box=$('#chips');
+  GENRES.forEach(g=>{
+    const b=document.createElement('button');
+    b.className='chip'+(g===filter?' on':''); b.textContent=g;
+    b.onclick=()=>{ filter=g; box.innerHTML=''; chips(); render(); };
+    box.appendChild(b);
+  });
+}
+function openDetail(c){
+  const d=$('#detail'); d.classList.remove('hidden');
+  d.innerHTML=`<h2>${c.t}</h2>
+    <div class="dmeta"><em class="gb">${c.g}</em> ${c.e} capítulos · primeros ${c.free} gratis</div>
+    <p class="syn">${c.s}</p>
+    <div class="rowbtns">
+      <button id="btnApiChap" class="ghost small">Cargar capítulos de la API</button>
+      <button id="btnCloseDetail" class="ghost small">Cerrar</button>
+    </div><div id="eps" class="eps"></div>`;
+  $('#btnCloseDetail').onclick=()=>d.classList.add('hidden');
+  $('#btnApiChap').onclick=()=>apiChapters(c);
+  const eps=$('#eps');
+  for(let n=1;n<=c.e;n++){
+    const b=document.createElement('button');
+    b.className='ep'+(n>c.free?' locked':''); b.textContent=n+(n>c.free?' 🔒':'');
+    b.onclick=()=>{ toast('Cap. '+n+': pegá el m3u8 o configurá la API'); openPlayer('',c.t+' — Cap. '+n); };
+    eps.appendChild(b);
+  }
+  d.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function hmac(str){
+  const key=S.secret.value.trim(); if(!key) return '';
+  const enc=new TextEncoder();
+  const ck=await crypto.subtle.importKey('raw',enc.encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sig=await crypto.subtle.sign('HMAC',ck,enc.encode(str));
+  return [...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function api(path){
+  const ts=Math.floor(Date.now()/1000).toString();
+  const signStr=(S.tpl.value||'{path}{ts}').replace('{path}',path).replace('{ts}',ts)
+    .replace('{appId}',S.appId.value).replace('{devId}',devId);
+  const headers={appId:S.appId.value,clientVer:S.ver.value,devId,lang:'en',ts,
+    uid:S.uid.value||'0',session:S.session.value||'',sign:await hmac(signStr)};
+  let url=S.host.value.replace(/\/$/,'')+path;
+  if(S.proxy.value) url=S.proxy.value.replace('{url}',encodeURIComponent(url));
+  log('→',path,'\n',headers,'\nsignStr:',signStr);
+  const r=await fetch(url,{headers});
+  const txt=await r.text();
+  log('←',r.status,txt.slice(0,700));
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return JSON.parse(txt);
+}
+function walk(n,out=[]){ if(!n||typeof n!=='object')return out;
+  if(Array.isArray(n)){ n.forEach(x=>walk(x,out)); return out; }
+  out.push(n); Object.values(n).forEach(v=>walk(v,out)); return out; }
+function pick(o,re){ for(const k in o) if(re.test(k)&&typeof o[k]==='string'&&o[k]) return o[k]; return ''; }
+function findPlay(j){ let b=''; walk(j).forEach(o=>{ for(const k in o){ const v=o[k];
+  if(typeof v!=='string')continue;
+  if(/\.m3u8(\?|$)/i.test(v)){ b=v; return; }
+  if(!b&&/^(playUrl|play_url|videoUrl|m3u8|hlsUrl)$/i.test(k)&&/^https?:/.test(v)) b=v; } }); return b; }
+
+async function apiChapters(c){
+  try{
+    const j=await api(S.chap.value.replace('{id}',c.id));
+    const ch=[]; const seen=new Set();
+    walk(j).forEach(o=>{ const cid=pick(o,/^(chapterId|chapter_id|id)$/i);
+      if(!cid||seen.has(cid))return; seen.add(cid);
+      ch.push({cid,n:pick(o,/^(chapterNo|chapter_no|index|episode|no)$/i)||String(ch.length+1)}); });
+    if(!ch.length){ toast('La API no devolvió capítulos'); return; }
+    const box=$('#eps'); box.innerHTML='';
+    ch.forEach(x=>{
+      const b=document.createElement('button'); b.className='ep'; b.textContent=x.n;
+      b.onclick=async()=>{ try{
+        const r=await api(S.play.value.replace('{cid}',x.cid)); const u=findPlay(r);
+        if(u) openPlayer(u,c.t+' — Cap. '+x.n); else toast('Sin m3u8 en la respuesta');
+      }catch(e){ toast('Error: '+e.message); } };
+      box.appendChild(b);
+    });
+    toast(ch.length+' capítulos de la API');
+  }catch(e){ toast('Error: '+e.message); }
+}
+
+function openPlayer(url,title){
+  currentM3u8=url||'';
+  $('#pTitle').textContent=title||'—';
+  const p=$('#player'); p.classList.remove('hidden'); p.scrollIntoView({behavior:'smooth',block:'start'});
+  const v=$('#video');
+  if(hls){ hls.destroy(); hls=null; }
+  if(!url) return;
+  if(window.Hls&&Hls.isSupported()){
+    hls=new Hls({maxBufferLength:30}); hls.loadSource(url); hls.attachMedia(v);
+    hls.on(Hls.Events.ERROR,(_,d)=>{ if(d.fatal) log('HLS fatal:',d.type,d.details); });
+  } else v.src=url;
+  v.play().catch(()=>{});
+}
+$('#btnClose').onclick=()=>{ if(hls){hls.destroy();hls=null;} $('#video').removeAttribute('src'); $('#player').classList.add('hidden'); };
+$('#btnCopy').onclick=()=>{ if(currentM3u8) navigator.clipboard.writeText(currentM3u8); toast('URL copiada'); };
+$('#btnPlayManual').onclick=()=>{ const u=$('#m3u8').value.trim(); if(u) openPlayer(u,'Manual'); };
+$('#btnLog').onclick=()=>$('#tabLog').classList.toggle('hidden');
+$('#btnCfg').onclick=()=>$('#panelCfg').classList.toggle('hidden');
+$('#btnApi').onclick=async()=>{
+  if(!query){ toast('Escribí algo para buscar en la API'); return; }
+  try{
+    const j=await api(S.search.value.replace('{q}',encodeURIComponent(query)));
+    const books=[]; const seen=new Set();
+    walk(j).forEach(o=>{ const id=pick(o,/^(bookId|book_id|id)$/i),t=pick(o,/^(title|bookName|name)$/i);
+      if(id&&t&&!seen.has(id)){ seen.add(id); books.push({id,t,g:'API',e:0,free:0,s:'Resultado de la API.'}); } });
+    if(!books.length){ toast('Sin resultados'); return; }
+    const grid=$('#grid'); grid.innerHTML='';
+    books.forEach(b=>{ const el=document.createElement('div'); el.className='card';
+      el.innerHTML=`<div class="thumb"><span class="ini">API</span></div><div class="ct">${b.t}</div>`;
+      el.onclick=()=>openDetail(b); grid.appendChild(el); });
+    toast(books.length+' resultados de la API');
+  }catch(e){ toast('Error: '+e.message); }
+};
+$('#btnSave').onclick=()=>{ const d={}; KEYS.forEach(k=>d[k]=S[k].value);
+  localStorage.setItem('rs_cfg',JSON.stringify(d)); toast('Guardado'); $('#panelCfg').classList.add('hidden'); };
+$('#q').oninput=e=>{ query=e.target.value; render(); };
+
+(function init(){
+  try{ const d=JSON.parse(localStorage.getItem('rs_cfg')||'{}');
+    KEYS.forEach(k=>{ if(d[k]!=null) S[k].value=d[k]; }); }catch(e){}
+  chips(); render();
+})();
+</script>
+</body>
+</html>
