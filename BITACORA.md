@@ -46,6 +46,13 @@ cómo se comprobó. Lo más nuevo va al final.
 
 - **Qué:** se creó `BITACORA.md` con lo hecho hasta ahora.
 
+### Paso 5. Pasar los cambios a `main`
+
+- **Qué:** la API y la bitácora se habían subido primero a la rama de trabajo
+  `claude/determined-planck-dxxfdk`. Con el visto bueno del dueño del
+  repositorio, se pasaron a `main`, la rama principal.
+- **Efecto en la app:** ninguno, `index.html` no cambió.
+
 ## Cómo ejecutar la API
 
 Hace falta Node.js 18 o superior. Desde la raíz del repositorio:
