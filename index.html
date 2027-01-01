@@ -100,46 +100,43 @@ footer{margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wra
 <section id="detail" class="hidden" aria-live="polite"></section>
 
 <section id="panelCfg" class="cfg hidden">
-  <p class="hint">Los campos de abajo son la parte que hay que deducir del decompilado. Todo se guarda solo en este navegador.</p>
-  <p class="note warn">El host <code>api.reelshort.com</code> ya no resuelve. La API real está en <code>https://www.reelshort.com</code> (mismo origen que la web). Como esta página está en github.io, necesitás un proxy que reenvíe headers.</p>
+  <p class="hint">La configuración ya viene cargada. Podés cambiarla y guardarla en este navegador.</p>
 
   <div class="cfgrow"><label for="cHost">Host API</label>
-    <input id="cHost" list="hostList" placeholder="https://www.reelshort.com">
-    <datalist id="hostList">
-      <option value="https://www.reelshort.com"></option>
-      <option value="https://api.reelshort.com"></option>
-      <option value="https://www.reelshort.net"></option>
-    </datalist>
+    <input id="cHost" value="https://www.reelshort.com" placeholder="https://www.reelshort.com">
   </div>
   <div class="cfgrow two">
-    <div><label for="cChannel">channelId</label><input id="cChannel" placeholder="WEB41001"></div>
-    <div><label for="cVer">clientVer</label><input id="cVer" placeholder="2.4.00"></div>
+    <div><label for="cChannel">channelId</label><input id="cChannel" value="WEB41001"></div>
+    <div><label for="cVer">clientVer</label><input id="cVer" value="2.4.00"></div>
   </div>
   <div class="cfgrow two">
-    <div><label for="cApiVer">apiVersion</label><input id="cApiVer" placeholder="1.0.4"></div>
-    <div><label for="cLang">lang</label><input id="cLang" placeholder="en"></div>
+    <div><label for="cApiVer">apiVersion</label><input id="cApiVer" value="1.0.4"></div>
+    <div><label for="cLang">lang</label><input id="cLang" value="en"></div>
   </div>
-  <div class="cfgrow"><label for="cSecret">Secret</label><input id="cSecret" placeholder="del decompilado"></div>
+  <div class="cfgrow"><label for="cSecret">Secret</label><input id="cSecret" value="zj8N6zKEdrK8d1MxwHSvExdgQ868q1yT"></div>
   <div class="cfgrow two">
-    <div><label for="cUid">uid</label><input id="cUid" placeholder="0"></div>
-    <div><label for="cSession">session</label><input id="cSession" placeholder="opcional"></div>
+    <div><label for="cUid">uid</label><input id="cUid" value="0"></div>
+    <div><label for="cSession">session</label><input id="cSession" value=""></div>
   </div>
   <div class="cfgrow two">
-    <div><label for="cSkew">Desfase de reloj (s)</label><input id="cSkew" type="number" step="1" placeholder="0"></div>
-    <div><label for="cOffset">offset inicial de búsqueda</label><input id="cOffset" type="number" step="1" placeholder="0"></div>
+    <div><label for="cSkew">Desfase de reloj (s)</label><input id="cSkew" type="number" step="1" value="0"></div>
+    <div><label for="cOffset">offset inicial</label><input id="cOffset" type="number" step="1" value="0"></div>
   </div>
   <div class="cfgrow"><label for="cProxy">Proxy CORS</label>
     <select id="cProxy">
       <option value="">directo (sin proxy)</option>
-      <option value="custom">proxy propio (plantilla abajo)</option>
+      <option value="custom">proxy propio</option>
     </select>
   </div>
-  <div class="cfgrow hidden" id="proxyCustomRow"><label for="cProxyTpl">Plantilla de proxy</label><input id="cProxyTpl" placeholder="https://tu-worker.workers.dev/?url={url}"></div>
+  <div class="cfgrow hidden" id="proxyCustomRow">
+    <label for="cProxyTpl">Plantilla de proxy</label>
+    <input id="cProxyTpl" value="" placeholder="https://tu-worker.workers.dev/?url={url}">
+  </div>
   <p class="note" id="proxyNote"></p>
 
-  <div class="cfgrow"><label for="cSearch">Buscar</label><input id="cSearch" placeholder="/api/v1/novel/search?keyword={q}&offset={offset}&limit={limit}"></div>
-  <div class="cfgrow"><label for="cChap">Capítulos</label><input id="cChap" placeholder="/api/v1/novel/chapter/list?bookId={id}"></div>
-  <div class="cfgrow"><label for="cPlay">Reproducir</label><input id="cPlay" placeholder="/api/v1/novel/chapter/play?chapterId={cid}"></div>
+  <div class="cfgrow"><label for="cSearch">Buscar</label><input id="cSearch" value="/api/v1/novel/search?keyword={q}&offset={offset}&limit={limit}"></div>
+  <div class="cfgrow"><label for="cChap">Capítulos</label><input id="cChap" value="/api/v1/novel/chapter/list?bookId={id}"></div>
+  <div class="cfgrow"><label for="cPlay">Reproducir</label><input id="cPlay" value="/api/v1/novel/chapter/play?chapterId={cid}"></div>
 
   <div class="rowbtns">
     <button id="btnSave" class="primary" style="margin-top:0">Guardar</button>
@@ -150,7 +147,6 @@ footer{margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wra
     <button id="btnExport" class="ghost small">Exportar config</button>
     <button id="btnImport" class="ghost small">Importar config</button>
   </div>
-  <p class="note">Los proxies gratuitos se caen seguido. Si la firma está activa necesitás uno que reenvíe headers para que el servidor valide <code>sign</code>.</p>
 </section>
 
 <section id="player" class="player hidden" aria-live="polite">
@@ -169,7 +165,7 @@ footer{margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wra
   </div>
   <video id="video" class="v916" controls playsinline crossorigin="anonymous"></video>
   <div class="searchbar mtop">
-    <input id="m3u8" placeholder="Pegá un .m3u8 para reproducir" aria-label="URL manual">
+    <input id="m3u8" placeholder="Pegá un .m3u8 para reproducir">
     <button id="btnPlayManual">Ver</button>
   </div>
 </section>
@@ -185,7 +181,6 @@ footer{margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wra
 <script>
 "use strict";
 
-/* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
 const enc = new TextEncoder();
 const MAXLOG = 200;
@@ -216,17 +211,14 @@ function debounce(fn, ms){ let t; return (...a) => { clearTimeout(t); t = setTim
 function hex(buf){ return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join(""); }
 
 async function hmacSHA256(str, secret){
-  const key = await crypto.subtle.importKey(
-    "raw", enc.encode(secret), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]
-  );
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(str));
   return hex(sig);
 }
 
-/* ---------- config ---------- */
 const DEFAULTS = {
   host:"https://www.reelshort.com", channel:"WEB41001", ver:"2.4.00", apiVer:"1.0.4",
-  lang:"en", secret:"", uid:"0", session:"",
+  lang:"en", secret:"zj8N6zKEdrK8d1MxwHSvExdgQ868q1yT", uid:"0", session:"",
   skew:"0", offset:"0", proxy:"", proxyTpl:"",
   search:"/api/v1/novel/search?keyword={q}&offset={offset}&limit={limit}",
   chap:"/api/v1/novel/chapter/list?bookId={id}",
@@ -255,14 +247,12 @@ function syncProxyUI(){
   const isCustom = cfg.proxy === "custom";
   $("#proxyCustomRow").classList.toggle("hidden", !isCustom);
   const note = $("#proxyNote");
-  if (cfg.proxy === "" ){ note.textContent = ""; note.classList.add("hidden"); return; }
+  if (cfg.proxy === ""){ note.textContent = ""; note.classList.add("hidden"); return; }
   note.classList.remove("hidden");
-  note.textContent = "Con proxy propio el navegador no bloquea la petición. Asegurate de que el Worker reenvíe los headers (sign, ts, etc.).";
+  note.textContent = "Con proxy propio el navegador no bloquea la petición.";
 }
 
-/* ---------- firma real ---------- */
 function buildCanonical(params){
-  // params: objeto plano con headers + body
   const entries = Object.entries(params)
     .filter(([k,v]) => v !== "" && v !== null && v !== undefined && v !== "null")
     .map(([k,v]) => [k, typeof v === "object" ? JSON.stringify(v) : String(v)])
@@ -291,7 +281,6 @@ async function makeHeaders(method, path, bodyObj = null){
   return headers;
 }
 
-/* ---------- fetch con proxy ---------- */
 function proxyUrl(url){
   if (!cfg.proxy) return url;
   if (cfg.proxy === "custom"){
@@ -317,7 +306,6 @@ async function apiFetch(path, {method = "GET", body = null} = {}){
   try { return JSON.parse(text); } catch { return text; }
 }
 
-/* ---------- catálogo local (demo) ---------- */
 const LOCAL = [
   {id:"11", title:"Married to the Mafia", genre:"romance", eps:12},
   {id:"12", title:"The Substitute Bride", genre:"romance", eps:10},
@@ -329,9 +317,8 @@ const LOCAL = [
   {id:"18", title:"Love After Divorce", genre:"romance", eps:7}
 ];
 
-let state = { filter:"", genre:"", items:[...LOCAL], searchResults:null, offset:0 };
+let state = { filter:"", genre:"", items:[...LOCAL], offset:0 };
 
-/* ---------- render ---------- */
 function coverColor(t){
   const h = hash(t) % 360;
   return `linear-gradient(135deg,hsl(${h},45%,25%),hsl(${(h+40)%360},45%,15%))`;
@@ -371,7 +358,6 @@ function renderGrid(){
   grid.querySelectorAll(".card").forEach(b => b.onclick = () => openDetail(b.dataset.id));
 }
 
-/* ---------- detalle ---------- */
 async function openDetail(id){
   const item = state.items.find(x => x.id === id) || {id, title:"?", genre:""};
   const detail = $("#detail");
@@ -399,7 +385,7 @@ async function loadChapters(bookId){
     const data = await apiFetch(path);
     const list = walkFind(data, "chapter") || walkFind(data, "list") || [];
     if (!Array.isArray(list) || !list.length){
-      box.innerHTML = "<span class='mut'>Sin capítulos en la respuesta. Revisá el log.</span>";
+      box.innerHTML = "<span>Sin capítulos en la respuesta. Revisá el log.</span>";
       return;
     }
     box.innerHTML = list.map(c => {
@@ -409,11 +395,10 @@ async function loadChapters(bookId){
     }).join("");
     box.querySelectorAll(".ep").forEach(b => b.onclick = () => playChapter(b.dataset.cid));
   } catch(e){
-    box.innerHTML = `<span class="mut">Error: ${esc(e.message)}</span>`;
+    box.innerHTML = `<span>Error: ${esc(e.message)}</span>`;
   }
 }
 
-/* ---------- player ---------- */
 async function playChapter(cid){
   try {
     const path = cfg.play.replace("{cid}", encodeURIComponent(cid));
@@ -431,7 +416,6 @@ function findPlay(data){
     if (typeof v === "string" && /\.m3u8(\?|$)/i.test(v)) urls.push(v);
   });
   if (!urls.length) return null;
-  // puntuar: preferir los que no digan trailer/preview
   const score = u => {
     let s = 0;
     if (/trailer|preview|teaser/i.test(u)) s -= 10;
@@ -472,7 +456,6 @@ function playUrl(url){
   player.scrollIntoView({behavior:"smooth"});
 }
 
-/* ---------- búsqueda API ---------- */
 async function searchApi(q){
   const offset = state.offset;
   const path = cfg.search
@@ -490,7 +473,6 @@ async function searchApi(q){
       eps: x.chapterCount ?? x.eps ?? null
     })).filter(x => x.id);
     state.items = mapped;
-    state.searchResults = mapped;
     state.offset = offset + mapped.length;
     $("#sourceTag").textContent = "resultados API";
     renderChips();
@@ -500,7 +482,6 @@ async function searchApi(q){
   }
 }
 
-/* ---------- eventos ---------- */
 $("#q").addEventListener("input", debounce(e => {
   state.filter = e.target.value.trim();
   renderGrid();
@@ -607,7 +588,6 @@ $("#pAspect").onchange = e => {
   if (e.target.value !== "auto") v.classList.add(e.target.value);
 };
 
-/* ---------- init ---------- */
 (function init(){
   try {
     const saved = JSON.parse(localStorage.getItem("rs_cfg") || "{}");
