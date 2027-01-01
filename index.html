@@ -172,8 +172,8 @@ function toast(t){
 }
 function debounce(fn, ms){ let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
-// Dirección de la API publicada. Vacía hasta que se aloje en un servidor.
-const PUBLIC_API = "";
+// Dirección de la API publicada en Vercel (proyecto series-live-api).
+const PUBLIC_API = "https://series-live-api.vercel.app";
 const IS_LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 const DEFAULT_API = IS_LOCAL ? location.origin : PUBLIC_API;
 const API_PATH = "/api/v1/reelshort";

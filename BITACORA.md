@@ -89,6 +89,21 @@ responde.
 - **Efecto en la app publicada:** usa la versión nueva, pero muestra el catálogo de
   demostración hasta que la API esté alojada en un servidor.
 
+### Paso 8. Publicar la API en Vercel
+
+- **Qué:** se creó el proyecto `series-live-api` en la cuenta de Vercel (plan
+  gratuito) y se publicó en https://series-live-api.vercel.app. No se tocaron los
+  otros proyectos de la cuenta.
+- **Corrección previa:** el `vercel.json` original combinaba `builds` y
+  `functions`, que Vercel no acepta juntos.
+- **Conexión:** `index.html` usa esa dirección por defecto, así que la página
+  publicada muestra series reales sin configurar nada.
+- **Comprobación:** desde Vercel respondieron el catálogo, la búsqueda, los
+  capítulos y el video gratuito; el capítulo pago devolvió 402. También se probó la
+  app en un navegador, desde la dirección de GitHub Pages.
+- **Cómo sacarla de internet:** borrar el proyecto `series-live-api` en Vercel. La
+  app vuelve sola al catálogo de demostración.
+
 ## Cómo ejecutar la app con la API
 
 Hace falta Node.js 18 o superior. Desde la raíz del repositorio:
@@ -104,8 +119,8 @@ Después, abrir `http://localhost:3000`. La documentación de la API está en
 
 ## Pendientes
 
-- **Alojar la API.** GitHub Pages solo publica archivos estáticos y no puede
-  ejecutarla. Hasta entonces, la app publicada muestra el catálogo de demostración.
+- **Actualizar la API.** Vercel no está enlazado con GitHub: cada cambio en
+  `reelshort-api/` hay que publicarlo aparte (ver `README.MD`).
 - **APK descompilado y clave.** El repositorio es público: el APK está a la vista y
   la clave, en el historial.
 - `npm audit` marca 3 avisos moderados, todos por `swagger-jsdoc`, un paquete que

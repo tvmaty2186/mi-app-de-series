@@ -21,11 +21,14 @@ Abrir `http://localhost:3000`. El mismo servidor entrega la app y la API.
 
 ## Estado
 
-- En local, la app muestra el catálogo real en español, busca series y reproduce
+- La app muestra el catálogo real en español, busca series y reproduce
   los episodios gratuitos. Los pagos aparecen con candado y enlace a ReelShort.
-- La versión de GitHub Pages muestra un catálogo de demostración hasta que la API
-  esté alojada en un servidor. La dirección se carga en ⚙ o, para todos los
-  visitantes, en la constante `PUBLIC_API` de `index.html`.
+- App publicada: https://tvmaty2186.github.io/mi-app-de-series/ (GitHub Pages).
+- API publicada: https://series-live-api.vercel.app (Vercel). La app toma esa
+  dirección de la constante `PUBLIC_API` de `index.html`; en ⚙ se puede usar otra.
+- La API **no** se actualiza sola al subir cambios a GitHub. Para publicarla de
+  nuevo, desde `reelshort-api/`: `npx vercel link --project series-live-api` (una
+  sola vez) y `npx vercel deploy --prod`.
 
 ## Configuración de la API
 
