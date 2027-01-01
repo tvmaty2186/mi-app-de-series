@@ -17,6 +17,8 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://tvmaty2186.gith
     .map((o) => o.trim());
 // La app, para abrirla desde este mismo servidor cuando corre en el repositorio.
 const APP_HTML = path_1.default.resolve(__dirname, '../../index.html');
+// Adónde enviar a quien abre la dirección de la API cuando la app no está al lado.
+const APP_URL = process.env.APP_URL || 'https://tvmaty2186.github.io/mi-app-de-series/';
 async function createApp() {
     const client = new reelshort_1.default();
     await client.init();
@@ -103,6 +105,9 @@ async function createApp() {
     app.get('/health', (_req, res) => res.json({ status: 'ok' }));
     if ((0, fs_1.existsSync)(APP_HTML)) {
         app.get('/', (_req, res) => res.sendFile(APP_HTML));
+    }
+    else {
+        app.get('/', (_req, res) => res.redirect(APP_URL));
     }
     return app;
 }

@@ -16,6 +16,10 @@ const ALLOWED_ORIGINS = (
 // La app, para abrirla desde este mismo servidor cuando corre en el repositorio.
 const APP_HTML = path.resolve(__dirname, '../../index.html');
 
+// Adónde enviar a quien abre la dirección de la API cuando la app no está al lado.
+const APP_URL =
+  process.env.APP_URL || 'https://tvmaty2186.github.io/mi-app-de-series/';
+
 async function createApp() {
   const client = new ReelShortAPI();
   await client.init();
@@ -108,6 +112,8 @@ async function createApp() {
 
   if (existsSync(APP_HTML)) {
     app.get('/', (_req, res) => res.sendFile(APP_HTML));
+  } else {
+    app.get('/', (_req, res) => res.redirect(APP_URL));
   }
 
   return app;

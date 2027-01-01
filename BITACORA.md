@@ -104,6 +104,12 @@ responde.
 - **Cómo sacarla de internet:** borrar el proyecto `series-live-api` en Vercel. La
   app vuelve sola al catálogo de demostración.
 
+### Paso 9. Corregir "Cannot GET /"
+
+- **Problema:** al abrir https://series-live-api.vercel.app aparecía
+  `Cannot GET /`. La API funcionaba, pero no tenía una portada.
+- **Solución:** esa dirección ahora lleva a la app. Se volvió a publicar en Vercel.
+
 ## Cómo ejecutar la app con la API
 
 Hace falta Node.js 18 o superior. Desde la raíz del repositorio:

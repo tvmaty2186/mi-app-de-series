@@ -37,3 +37,4 @@ Abrir `http://localhost:3000`. El mismo servidor entrega la app y la API.
 | `PORT` | `3000` | Puerto del servidor |
 | `REELSHORT_LANG` | `es` | Idioma del sitio que se consulta |
 | `ALLOWED_ORIGINS` | `https://tvmaty2186.github.io` | Páginas que pueden usar la API, separadas por comas |
+| `APP_URL` | La página de GitHub Pages | Adónde lleva la portada de la API publicada |
