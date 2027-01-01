@@ -172,12 +172,10 @@ function toast(t){
 }
 function debounce(fn, ms){ let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
-// Dirección de la API publicada en Vercel (proyecto series-live-api).
 const PUBLIC_API = "https://series-live-api.vercel.app";
 const IS_LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 const DEFAULT_API = IS_LOCAL ? location.origin : PUBLIC_API;
 const API_PATH = "/api/v1/reelshort";
-const OFFICIAL = "https://www.reelshort.com/es/movie/";
 
 let apiBase = localStorage.getItem("rs_api") || DEFAULT_API;
 
@@ -196,7 +194,7 @@ async function api(path, params = {}){
   const data = await res.json().catch(() => null);
   log("respuesta:", res.status, data && data.error ? data.error : "ok");
   if (res.ok && data) return data;
-  const msg = { 402: "Episodio pago", 404: "No encontrado", 502: "ReelShort no respondió" }[res.status];
+  const msg = { 402: "Episodio pago (ReelShort no entrega el video)", 404: "No encontrado", 502: "ReelShort no respondió" }[res.status];
   throw new ApiError(msg || `Error ${res.status}`, res.status);
 }
 
@@ -211,9 +209,7 @@ const DEMO = [
   {id:"18", title:"Love After Divorce", eps:7}
 ].map(x => ({ ...x, demo:true, slug:"", pic:"", desc:"", shelves:[] }));
 
-// mode: "demo" | "catalog" | "search"
 const state = { mode:"demo", filter:"", shelf:"", items:DEMO, catalog:null, query:"", page:1, pages:1 };
-// Descarta respuestas que llegan tarde, cuando ya se pidió otra cosa.
 let listReq = 0, detailReq = 0, playReq = 0;
 let hls = null, currentUrl = "";
 
@@ -250,7 +246,6 @@ function renderChips(){
 }
 function norm(t){ return t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
 function renderGrid(){
-  // En una búsqueda los resultados ya vienen filtrados por ReelShort.
   const q = state.mode === "search" ? "" : norm(state.filter);
   const items = state.items.filter(x =>
     (!state.shelf || x.shelves.includes(state.shelf)) && (!q || norm(x.title).includes(q))
@@ -272,7 +267,6 @@ function renderGrid(){
     </button>
   `).join("");
   grid.querySelectorAll(".card").forEach(b => b.onclick = () => openDetail(b.dataset.id));
-  // Si una portada no carga, quedan las iniciales.
   grid.querySelectorAll("img").forEach(i => i.onerror = () => i.remove());
 }
 
@@ -346,17 +340,11 @@ async function openDetail(id){
 }
 function renderEpisodes(book){
   const box = $("#eps");
-  const paid = book.episodes.filter(e => e.paid).length;
   if (book.special_desc) $("#detail .syn").textContent = book.special_desc;
   box.innerHTML = book.episodes.map((e, i) =>
-    `<button class="ep ${e.paid?"paid":""}" data-i="${i}" ${e.paid?`disabled title="Episodio pago"`:""}>${e.paid?"🔒 ":""}Cap. ${esc(e.episode)}</button>`
+    `<button class="ep" data-i="${i}" title="${e.paid ? "Capítulo pago" : "Capítulo gratuito"}">Cap. ${esc(e.episode)}</button>`
   ).join("") || "Sin capítulos.";
   box.querySelectorAll(".ep").forEach(b => b.onclick = () => playEpisode(book, book.episodes[b.dataset.i], b));
-  if (paid){
-    const url = OFFICIAL + encodeURIComponent(`${book.filtered_title}-${book.book_id}`);
-    box.insertAdjacentHTML("afterend", `<p class="note">${paid} capítulos son pagos y se ven en ReelShort.</p>
-      <div class="rowbtns"><a class="small" href="${esc(url)}" target="_blank" rel="noopener">Ver en ReelShort</a></div>`);
-  }
 }
 async function playEpisode(book, ep, btn){
   const req = ++playReq;
@@ -366,9 +354,12 @@ async function playEpisode(book, ep, btn){
     if (req !== playReq) return;
     document.querySelectorAll(".ep.on").forEach(b => b.classList.remove("on"));
     btn.classList.add("on");
+    if (!v.video_url) throw new ApiError("La API no devolvió video_url", 0);
     playUrl(v.video_url, `${book.book_title} · Cap. ${ep.episode}`);
   } catch(e){
-    if (req === playReq) toast(e.message);
+    if (req !== playReq) return;
+    log("play error:", e.status, e.message);
+    toast(e.message);
   }
 }
 
@@ -395,7 +386,7 @@ function playUrl(url, title){
   } else {
     video.src = url;
   }
-  video.play().catch(() => {}); // El navegador puede exigir un toque.
+  video.play().catch(() => {});
   player.scrollIntoView({behavior:"smooth"});
 }
 
@@ -449,7 +440,6 @@ $("#pAspect").onchange = e => {
   if (e.target.value !== "auto") v.classList.add(e.target.value);
 };
 
-// Restos de la versión anterior, que guardaba la clave de firma.
 localStorage.removeItem("rs_cfg");
 localStorage.removeItem("rs_devid");
 
