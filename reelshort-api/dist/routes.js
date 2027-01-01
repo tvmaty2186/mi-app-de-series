@@ -2,106 +2,75 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = createRouter;
 const express_1 = require("express");
+const reelshort_1 = require("./reelshort");
+const ID = /^[a-z0-9]+$/i;
 function createRouter(client) {
     const router = (0, express_1.Router)();
-    router.get('/search', async (req, res) => {
+    /** Ejecuta la consulta y traduce cada tipo de falla a su código HTTP. */
+    const respond = async (res, query) => {
         try {
-            const keywords = String(req.query.keywords ?? '');
-            if (!keywords) {
-                return res.status(400).json({ error: 'Keywords required' });
-            }
-            const results = await client.search(keywords);
-            return res.json({ results });
+            res.json(await query());
         }
         catch (e) {
-            return res.status(500).json({ error: 'Search failed', details: e.message });
+            if (e instanceof reelshort_1.PaidEpisodeError) {
+                res.status(402).json({ error: e.message });
+            }
+            else if (e instanceof reelshort_1.NotFoundError) {
+                res.status(404).json({ error: e.message });
+            }
+            else {
+                console.error('ReelShort error:', e.message);
+                res.status(502).json({ error: 'ReelShort request failed', details: e.message });
+            }
         }
+    };
+    const bad = (res, error) => res.status(400).json({ error });
+    router.get('/catalog', (_req, res) => respond(res, async () => ({ shelves: await client.getCatalog() })));
+    router.get('/search', (req, res) => {
+        const keywords = String(req.query.keywords ?? '').trim();
+        const page = Number(req.query.page ?? 1);
+        if (!keywords)
+            return bad(res, 'Keywords required');
+        if (!Number.isInteger(page) || page < 1)
+            return bad(res, 'Invalid page');
+        return respond(res, () => client.search(keywords, page));
     });
-    router.get('/episodes/:book_id', async (req, res) => {
-        try {
-            const book_id = String(req.params.book_id ?? '');
-            const filteredTitle = String(req.query.filtered_title ?? '');
-            if (!filteredTitle) {
-                return res.status(400).json({ error: 'filtered_title required' });
-            }
-            const episodes = await client.getEpisodes(book_id, filteredTitle);
-            return res.json({ episodes });
-        }
-        catch (e) {
-            return res.status(500).json({ error: 'Failed to get episodes', details: e.message });
-        }
+    router.get('/episodes/:book_id', (req, res) => {
+        const bookId = String(req.params.book_id);
+        const filteredTitle = String(req.query.filtered_title ?? '');
+        if (!ID.test(bookId))
+            return bad(res, 'Invalid book_id');
+        if (!filteredTitle)
+            return bad(res, 'filtered_title required');
+        return respond(res, () => client.getEpisodes(bookId, filteredTitle));
     });
-    router.get('/video/:book_id/:episode_num', async (req, res) => {
-        try {
-            const book_id = String(req.params.book_id ?? '');
-            const episode_num = String(req.params.episode_num ?? '');
-            const filteredTitle = String(req.query.filtered_title ?? '');
-            const chapterId = String(req.query.chapter_id ?? '');
-            if (!filteredTitle || !chapterId) {
-                return res.status(400).json({ error: 'filtered_title and chapter_id required' });
-            }
-            const videoData = await client.getVideoUrl(parseInt(episode_num, 10), filteredTitle, book_id, chapterId);
-            if (!videoData || !videoData.video_url) {
-                return res.status(404).json({ error: 'Video not found' });
-            }
-            const episodes = await client.getEpisodes(book_id, filteredTitle);
-            let nextEpisode = null;
-            const idx = episodes.findIndex((e) => e.episode === parseInt(episode_num, 10));
-            if (idx !== -1 && idx + 1 < episodes.length) {
-                nextEpisode = {
-                    episode: episodes[idx + 1].episode,
-                    chapter_id: episodes[idx + 1].chapter_id,
-                };
-            }
-            return res.json({
-                video_url: videoData.video_url,
-                episode: videoData.serial_number,
-                duration: videoData.duration,
-                next_episode: nextEpisode,
-            });
+    router.get('/video/:book_id/:episode_num', (req, res) => {
+        const bookId = String(req.params.book_id);
+        const episodeNum = Number(req.params.episode_num);
+        const filteredTitle = String(req.query.filtered_title ?? '');
+        const chapterId = String(req.query.chapter_id ?? '');
+        if (!filteredTitle || !chapterId) {
+            return bad(res, 'filtered_title and chapter_id required');
         }
-        catch (e) {
-            return res.status(500).json({ error: 'Failed to get video', details: e.message });
+        if (!ID.test(bookId) || !ID.test(chapterId) || !Number.isInteger(episodeNum)) {
+            return bad(res, 'Invalid parameters');
         }
+        return respond(res, async () => {
+            const [video, { episodes }] = await Promise.all([
+                client.getVideoUrl(episodeNum, filteredTitle, bookId, chapterId),
+                client.getEpisodes(bookId, filteredTitle),
+            ]);
+            const idx = episodes.findIndex((e) => e.episode === episodeNum);
+            return {
+                video_url: video.video_url,
+                episode: video.serial_number,
+                duration: video.duration,
+                next_episode: idx === -1 ? null : episodes[idx + 1] ?? null,
+            };
+        });
     });
-    router.get('/dramadub', async (_req, res) => {
-        try {
-            const { data, error } = await client.getDramaDub();
-            if (error) {
-                const status = error.includes('Failed to fetch') ? 500 : 404;
-                return res.status(status).json({ error });
-            }
-            return res.json(data);
-        }
-        catch (e) {
-            return res.status(500).json({ error: 'Server error', details: e.message });
-        }
-    });
-    router.get('/newrelease', async (_req, res) => {
-        try {
-            const { data, error } = await client.getNewRelease();
-            if (error) {
-                const status = error.includes('Failed to fetch') ? 500 : 404;
-                return res.status(status).json({ error });
-            }
-            return res.json(data);
-        }
-        catch (e) {
-            return res.status(500).json({ error: 'Server error', details: e.message });
-        }
-    });
-    router.get('/recommended', async (_req, res) => {
-        try {
-            const { data, error } = await client.getRecommended();
-            if (error) {
-                const status = error.includes('Failed to fetch') ? 500 : 404;
-                return res.status(status).json({ error });
-            }
-            return res.json(data);
-        }
-        catch (e) {
-            return res.status(500).json({ error: 'Server error', details: e.message });
-        }
-    });
+    router.get('/dramadub', (_req, res) => respond(res, () => client.getDramaDub()));
+    router.get('/newrelease', (_req, res) => respond(res, () => client.getNewRelease()));
+    router.get('/recommended', (_req, res) => respond(res, () => client.getRecommended()));
     return router;
 }

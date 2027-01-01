@@ -3,154 +3,195 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.PaidEpisodeError = exports.NotFoundError = void 0;
 const axios_1 = __importDefault(require("axios"));
+/** La serie o el episodio no existe en ReelShort. */
+class NotFoundError extends Error {
+}
+exports.NotFoundError = NotFoundError;
+/** El episodio es pago: ReelShort no entrega el enlace de video. */
+class PaidEpisodeError extends Error {
+}
+exports.PaidEpisodeError = PaidEpisodeError;
+const SITE = 'https://www.reelshort.com';
+const MAX_REDIRECTS = 3;
 class ReelShortAPI {
-    constructor() {
-        this.baseUrl = null;
+    constructor(lang = process.env.REELSHORT_LANG || 'es') {
         this.buildId = null;
+        this.lang = lang;
         this.headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             Accept: 'application/json, text/plain, */*',
-            'Accept-Language': 'en-US,en;q=0.9,id;q=0.8',
-            Referer: 'https://www.reelshort.com/',
-            Origin: 'https://www.reelshort.com',
+            'Accept-Language': `${lang},en;q=0.8`,
+            Referer: `${SITE}/`,
+            Origin: SITE,
         };
     }
     async init() {
-        await this.updateBuildId();
+        try {
+            await this.updateBuildId();
+        }
+        catch (e) {
+            // El servidor arranca igual: se reintenta en el primer pedido.
+            console.error('Could not get build ID:', e.message);
+        }
     }
     async updateBuildId() {
-        try {
-            const homeUrl = 'https://www.reelshort.com/id';
-            console.log(`Fetching build ID from ${homeUrl}`);
-            const res = await axios_1.default.get(homeUrl, {
-                headers: this.headers,
-                timeout: 10000,
-            });
-            const match = res.data.match(/"buildId":"([^"]+)"/);
-            if (match) {
-                this.buildId = match[1];
-                this.baseUrl = `https://www.reelshort.com/_next/data/${this.buildId}/id`;
-                console.log(`Build ID: ${this.buildId}`);
-            }
-            else {
-                const altMatch = res.data.match(/\/id\/_next\/data\/([^/]+)\//);
-                if (altMatch) {
-                    this.buildId = altMatch[1];
-                    this.baseUrl = `https://www.reelshort.com/_next/data/${this.buildId}/id`;
-                }
-                else {
-                    throw new Error('Build ID not found');
-                }
-            }
-        }
-        catch (e) {
-            console.error('Error getting build ID:', e);
-            this.buildId = 'acf624d';
-            this.baseUrl = `https://www.reelshort.com/_next/data/${this.buildId}/id`;
-        }
+        const res = await axios_1.default.get(`${SITE}/${this.lang}`, {
+            headers: this.headers,
+            timeout: 10000,
+        });
+        const match = String(res.data).match(/"buildId":"([^"]+)"/);
+        if (!match)
+            throw new Error('Build ID not found');
+        this.buildId = match[1];
+        console.log(`Build ID: ${this.buildId}`);
     }
-    async makeRequest(url) {
-        try {
-            const res = await axios_1.default.get(url, {
-                headers: this.headers,
-                timeout: 15000,
-            });
-            if (typeof res.data === 'string' && res.data.includes('<!DOCTYPE html')) {
-                console.warn('HTML received, build ID may be expired');
-                await this.updateBuildId();
-                const retryRes = await axios_1.default.get(url, {
-                    headers: this.headers,
-                    timeout: 15000,
-                });
-                return retryRes.data;
+    /**
+     * Pide los datos de una página del sitio (`path` ya codificado, sin idioma).
+     * Sigue las redirecciones internas y renueva el build ID si venció.
+     */
+    async getPage(path, query = {}) {
+        const usedBuildId = this.buildId;
+        if (usedBuildId) {
+            try {
+                return await this.fetchPage(path, query);
             }
-            return res.data;
+            catch (e) {
+                if (e instanceof NotFoundError || e.response?.status !== 404)
+                    throw e;
+                // 404 sin "notFound": el sitio se actualizó y el build ID ya no sirve.
+            }
+        }
+        await this.updateBuildId();
+        try {
+            return await this.fetchPage(path, query);
         }
         catch (e) {
-            console.error('Request error:', e);
+            if (e.response?.status === 404)
+                throw new NotFoundError('Not found');
             throw e;
         }
     }
-    async search(keywords) {
-        const encoded = keywords.replace(/ /g, '+');
-        const url = `${this.baseUrl}/search.json?keywords=${encoded}`;
-        try {
-            const data = await this.makeRequest(url);
-            const books = data?.pageProps?.books ?? [];
-            return books.map((book) => ({
-                book_id: book._id,
-                book_title: book.book_title,
-                filtered_title: this.filterTitle(book.book_title ?? ''),
-                book_pic: book.book_pic,
-                chapter_count: book.chapter_count ?? 0,
-            }));
+    async fetchPage(path, query) {
+        let current = path;
+        for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            const params = new URLSearchParams(query);
+            if (/^(movie|episodes)\//.test(current)) {
+                params.set('slug', decodeURIComponent(current.split('/')[1]));
+            }
+            const page = current ? `/${current}` : '';
+            const url = `${SITE}/_next/data/${this.buildId}/${this.lang}${page}.json?${params}`;
+            const res = await axios_1.default.get(url, {
+                headers: this.headers,
+                timeout: 15000,
+                validateStatus: (st) => (st >= 200 && st < 300) || st === 404,
+            });
+            if (res.status === 404) {
+                if (res.data?.notFound)
+                    throw new NotFoundError('Not found');
+                throw Object.assign(new Error('HTTP 404'), { response: res });
+            }
+            const props = res.data?.pageProps;
+            if (!props)
+                throw new Error('Unexpected response from ReelShort');
+            const target = props.__N_REDIRECT;
+            if (!target)
+                return props;
+            const prefix = `/${this.lang}/`;
+            const next = String(target).split('?')[0];
+            // Redirigir a otra sección (p. ej. la portada) significa que no existe.
+            if (!next.startsWith(`${prefix}${path.split('/')[0]}/`)) {
+                throw new NotFoundError('Not found');
+            }
+            current = next.slice(prefix.length);
         }
-        catch (e) {
-            console.error('Search error:', e);
-            return [];
-        }
+        throw new Error('Too many redirects');
+    }
+    async search(keywords, page = 1) {
+        // El sitio redirige si se le pide explícitamente la página 1.
+        const props = await this.getPage('search', {
+            keywords,
+            ...(page > 1 && { page: String(page) }),
+        });
+        return {
+            results: (props.books ?? []).map((b) => this.toSearchResult(b)),
+            page: props.page ?? page,
+            total_pages: props.totalPage ?? 1,
+        };
+    }
+    toSearchResult(book) {
+        return {
+            book_id: book._id ?? book.book_id,
+            book_title: book.book_title ?? '',
+            filtered_title: this.filterTitle(book.book_title ?? ''),
+            book_pic: book.book_pic ?? '',
+            chapter_count: book.chapter_count ?? 0,
+            special_desc: book.special_desc ?? '',
+        };
+    }
+    /** Todas las secciones de la portada. */
+    async getCatalog() {
+        const list = await this.getRawBookshelves();
+        return list
+            .filter((s) => s.bookshelf_name && s.books?.length)
+            .map((s) => ({
+            name: s.bookshelf_name,
+            books: s.books
+                .map((b) => this.toSearchResult(b))
+                .filter((b) => b.book_id),
+        }));
     }
     async getEpisodes(bookId, filteredTitle) {
-        const url = `${this.baseUrl}/movie/${filteredTitle}-${bookId}.json?slug=${filteredTitle}-${bookId}`;
-        try {
-            const data = await this.makeRequest(url);
-            const episodes = data?.pageProps?.data?.online_base ?? [];
-            return episodes.map((ep) => ({
+        const slug = encodeURIComponent(`${filteredTitle}-${bookId}`);
+        const { data } = await this.getPage(`movie/${slug}`);
+        if (!data?.online_base)
+            throw new NotFoundError('Book not found');
+        const paidStart = data.paid_start ?? 0;
+        return {
+            // Puede diferir del pedido: el sitio redirige ids viejos al vigente.
+            book_id: data.book_id,
+            filtered_title: this.filterTitle(data.book_title ?? ''),
+            book_title: data.book_title ?? '',
+            special_desc: data.special_desc ?? '',
+            paid_start: paidStart,
+            episodes: data.online_base
+                // Los avances y extras no llevan número de episodio.
+                .filter((ep) => ep.serial_number > 0)
+                .map((ep) => ({
                 episode: ep.serial_number,
                 chapter_id: ep.chapter_id,
-            }));
-        }
-        catch (e) {
-            console.error('Get episodes error:', e);
-            return [];
-        }
+                paid: paidStart > 0 && ep.serial_number >= paidStart,
+            })),
+        };
     }
     async getVideoUrl(episodeNum, filteredTitle, bookId, chapterId) {
-        const url = `${this.baseUrl}/episodes/episode-${episodeNum}-${filteredTitle}-${bookId}-${chapterId}.json?play_time=1&slug=episode-${episodeNum}-${filteredTitle}-${bookId}-${chapterId}`;
-        try {
-            const data = await this.makeRequest(url);
-            const ep = data?.pageProps?.data ?? {};
-            return {
-                video_url: ep.video_url ?? '',
-                serial_number: ep.serial_number ?? 0,
-                duration: ep.duration ?? 0,
-            };
+        const slug = encodeURIComponent(`episode-${episodeNum}-${filteredTitle}-${bookId}-${chapterId}`);
+        const { data } = await this.getPage(`episodes/${slug}`, { play_time: '1' });
+        if (!data)
+            throw new NotFoundError('Video not found');
+        if (!data.video_url) {
+            if (data.paid_start > 0 && episodeNum >= data.paid_start) {
+                throw new PaidEpisodeError('Paid episode');
+            }
+            throw new NotFoundError('Video not found');
         }
-        catch (e) {
-            console.error('Get video error:', e);
-            return null;
-        }
+        return {
+            video_url: data.video_url,
+            serial_number: data.serial_number ?? episodeNum,
+            duration: data.duration ?? 0,
+        };
     }
     async getRawBookshelves() {
-        const url = `${this.baseUrl}.json`;
-        try {
-            const data = await this.makeRequest(url);
-            return (data?.pageProps?.fallback?.['/api/ms/hall/webInfo']?.bookShelfList ??
-                null);
-        }
-        catch (e) {
-            console.error('Fetch bookshelves error:', e);
-            return null;
-        }
+        const props = await this.getPage('');
+        const list = props.fallback?.['/api/ms/hall/webInfo']?.bookShelfList;
+        if (!list)
+            throw new Error('Failed to fetch bookshelf data');
+        return list;
     }
     async getBookIdFromSearch(filteredTitle) {
-        try {
-            const results = await this.search(filteredTitle);
-            for (const r of results) {
-                if (r.filtered_title === filteredTitle)
-                    return r.book_id;
-            }
-            for (const r of results) {
-                if (this.filterTitle(r.book_title) === filteredTitle)
-                    return r.book_id;
-            }
-            return null;
-        }
-        catch (e) {
-            console.error('Get book_id error:', e);
-            return null;
-        }
+        const { results } = await this.search(filteredTitle.replace(/-/g, ' '));
+        return (results.find((r) => r.filtered_title === filteredTitle)?.book_id ?? null);
     }
     async parseShelfData(shelf) {
         const shelfName = shelf.bookshelf_name;
@@ -181,46 +222,29 @@ class ReelShortAPI {
             books: bookInfos,
         };
     }
-    enrichWithBookIds(shelf) {
-        return shelf;
-    }
-    async getDramaDub() {
+    async getShelf(pattern) {
         const list = await this.getRawBookshelves();
-        if (!list)
-            return { data: null, error: 'Failed to fetch bookshelf data' };
-        const shelf = list.find((s) => s.bookshelf_name?.replace(/\s/g, '') === 'DramaDenganDub🎧' ||
-            s.bookshelf_name?.includes('Drama dengan Dub'));
+        const shelf = list.find((s) => pattern.test(s.bookshelf_name ?? ''));
         if (!shelf) {
-            const avail = list.map((s) => s.bookshelf_name);
-            return { data: null, error: `'Drama dengan dub' not found. Available: ${avail.join(', ')}` };
+            const avail = list.map((s) => s.bookshelf_name).filter(Boolean);
+            throw new NotFoundError(`Bookshelf not found. Available: ${avail.join(', ')}`);
         }
-        return { data: await this.parseShelfData(shelf), error: null };
+        return this.parseShelfData(shelf);
     }
-    async getNewRelease() {
-        const list = await this.getRawBookshelves();
-        if (!list)
-            return { data: null, error: 'Failed to fetch bookshelf data' };
-        const shelf = list.find((s) => s.bookshelf_name?.replace(/\s/g, '') === 'RilisBaru💥' ||
-            s.bookshelf_name?.includes('Rilis Baru'));
-        if (!shelf) {
-            const avail = list.map((s) => s.bookshelf_name);
-            return { data: null, error: `'Rilis Baru' not found. Available: ${avail.join(', ')}` };
-        }
-        return { data: await this.parseShelfData(shelf), error: null };
+    // El nombre de cada sección depende del idioma: español o indonesio.
+    getDramaDub() {
+        return this.getShelf(/serie doblada|drama dengan dub/i);
     }
-    async getRecommended() {
-        const list = await this.getRawBookshelves();
-        if (!list)
-            return { data: null, error: 'Failed to fetch bookshelf data' };
-        const shelf = list.find((s) => s.bookshelf_name === 'Lebih Direkomendasikan 🔍');
-        if (!shelf) {
-            const avail = list.map((s) => s.bookshelf_name);
-            return { data: null, error: `'Lebih Direkomendasikan' not found. Available: ${avail.join(', ')}` };
-        }
-        return { data: await this.parseShelfData(shelf), error: null };
+    getNewRelease() {
+        return this.getShelf(/nuevos lanzamientos|rilis baru/i);
+    }
+    getRecommended() {
+        return this.getShelf(/más recomendados|lebih direkomendasikan/i);
     }
     filterTitle(title) {
         return title
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, ' ')
             .replace(/\s+/g, ' ')

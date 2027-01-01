@@ -53,7 +53,36 @@ cómo se comprobó. Lo más nuevo va al final.
   repositorio, se pasaron a `main`, la rama principal.
 - **Efecto en la app:** ninguno, `index.html` no cambió.
 
-## Cómo ejecutar la API
+### Paso 6. Conectar la app con la API
+
+**Cambios en la API (`reelshort-api/`)**
+
+- **Español:** consultaba el sitio en indonesio; ahora usa la versión en español.
+- **Catálogo completo:** la ruta nueva `/catalog` devuelve todas las secciones de
+  la portada.
+- **Series que no abrían:** ReelShort redirige algunas series a otra dirección y la
+  API original no lo seguía. Ahora sí.
+- **Episodios pagos:** ReelShort no entrega el video de los episodios pagos. La API
+  los marca con `paid` y responde 402 si se piden.
+- **Errores visibles:** si ReelShort falla, responde 502 en lugar de una lista vacía.
+- **Acceso limitado:** desde el navegador solo la puede usar la página de la app.
+  Esto no frena a otros programas que la llamen directamente.
+
+**Cambios en la app (`index.html`)**
+
+- Muestra el catálogo real con portadas y secciones, y busca por páginas.
+- Abre los capítulos y reproduce los gratuitos. Los pagos llevan candado y un
+  enlace a ReelShort.
+- Se quitó el modo anterior, que firmaba los pedidos con una clave (`secret`)
+  sacada del APK: ya no hace falta. La clave sigue en el historial de Git.
+- Sin API disponible, muestra el catálogo de demostración y lo avisa.
+
+**Comprobación:** en un navegador real se probaron el catálogo (118 series), las
+secciones, el filtro, la búsqueda y su segunda página, los capítulos (62, de los
+cuales 52 pagos), la reproducción de un capítulo gratuito y qué pasa si la API no
+responde.
+
+## Cómo ejecutar la app con la API
 
 Hace falta Node.js 18 o superior. Desde la raíz del repositorio:
 
@@ -63,17 +92,14 @@ npm ci
 npm start
 ```
 
-Después, abrir `http://localhost:3000/docs`.
+Después, abrir `http://localhost:3000`. La documentación de la API está en
+`http://localhost:3000/docs`.
 
 ## Pendientes
 
-- La app (`index.html`) todavía **no usa** esta API.
-- GitHub Pages solo publica archivos estáticos: no puede ejecutar este servidor.
-  Para usarlo desde la app publicada hay que alojarlo aparte.
-- Los datos salen de la versión en indonesio del sitio (`/id`).
-- Si ReelShort falla, la búsqueda y los episodios devuelven una lista vacía en
-  lugar de un error.
-- La API acepta pedidos desde cualquier sitio web (CORS abierto). Conviene
-  limitarlo antes de publicarla.
+- **Alojar la API.** GitHub Pages solo publica archivos estáticos y no puede
+  ejecutarla. Hasta entonces, la app publicada muestra el catálogo de demostración.
+- **APK descompilado y clave.** El repositorio es público: el APK está a la vista y
+  la clave, en el historial.
 - `npm audit` marca 3 avisos moderados, todos por `swagger-jsdoc`, un paquete que
   el código no usa. Se podría quitar.

@@ -1,23 +1,36 @@
 # Series.live
 
-Catálogo y reproductor HLS para short dramas, en un único `index.html` sin build.
-El catálogo local es de demostración: los títulos no tienen `bookId` real, así que
-la app lo resuelve contra la API antes de pedir capítulos.
+Catálogo y reproductor HLS para short dramas. Tiene dos partes:
+
+- `index.html`: la app, en un único archivo sin build.
+- `reelshort-api/`: el servidor que consulta ReelShort y le pasa los datos a la app.
+
+Lo que se fue haciendo está explicado paso a paso en [`BITACORA.md`](BITACORA.md).
+
+## Probarla
+
+Hace falta Node.js 18 o superior.
+
+```bash
+cd reelshort-api
+npm ci
+npm start
+```
+
+Abrir `http://localhost:3000`. El mismo servidor entrega la app y la API.
 
 ## Estado
 
-- `api.reelshort.com` **no resuelve por DNS**. Hay que encontrar el host actual en
-  el decompilado del APK que está en este repo.
-- `corsproxy.io` pide API key. `allorigins` no reenvía headers, así que rompe la
-  firma. Para el modo con firma hace falta un proxy propio.
-- El algoritmo y la cadena de firma son parámetros de la UI, no constantes: la
-  plantilla por defecto es `{method}{path}{ts}` con HMAC-SHA256, pero hay selector
-  para MD5, SHA256 y sin firma.
+- En local, la app muestra el catálogo real en español, busca series y reproduce
+  los episodios gratuitos. Los pagos aparecen con candado y enlace a ReelShort.
+- La versión de GitHub Pages muestra un catálogo de demostración hasta que la API
+  esté alojada en un servidor. La dirección se carga en ⚙ o, para todos los
+  visitantes, en la constante `PUBLIC_API` de `index.html`.
 
-## Pendiente
+## Configuración de la API
 
-1. Extraer del APK la constante del host y la función que arma el `sign`.
-2. Confirmar los paths reales de búsqueda, capítulos y play.
-3. Reemplazar el catálogo demo por ids obtenidos de la API.
-4. Service worker para que sea instalable offline (requiere archivo aparte; el
-   manifest ya viaja como data URI).
+| Variable | Valor por defecto | Para qué |
+|---|---|---|
+| `PORT` | `3000` | Puerto del servidor |
+| `REELSHORT_LANG` | `es` | Idioma del sitio que se consulta |
+| `ALLOWED_ORIGINS` | `https://tvmaty2186.github.io` | Páginas que pueden usar la API, separadas por comas |

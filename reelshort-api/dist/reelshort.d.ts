@@ -1,31 +1,36 @@
-import { SearchResult, Episode, VideoData, BookshelfData } from './types';
+import { SearchPage, CatalogShelf, EpisodeList, VideoData, BookshelfData } from './types';
+/** La serie o el episodio no existe en ReelShort. */
+export declare class NotFoundError extends Error {
+}
+/** El episodio es pago: ReelShort no entrega el enlace de video. */
+export declare class PaidEpisodeError extends Error {
+}
 declare class ReelShortAPI {
     private headers;
-    private baseUrl;
     private buildId;
-    constructor();
+    readonly lang: string;
+    constructor(lang?: string);
     init(): Promise<void>;
     private updateBuildId;
-    private makeRequest;
-    search(keywords: string): Promise<SearchResult[]>;
-    getEpisodes(bookId: string, filteredTitle: string): Promise<Episode[]>;
-    getVideoUrl(episodeNum: number, filteredTitle: string, bookId: string, chapterId: string): Promise<VideoData | null>;
+    /**
+     * Pide los datos de una página del sitio (`path` ya codificado, sin idioma).
+     * Sigue las redirecciones internas y renueva el build ID si venció.
+     */
+    private getPage;
+    private fetchPage;
+    search(keywords: string, page?: number): Promise<SearchPage>;
+    private toSearchResult;
+    /** Todas las secciones de la portada. */
+    getCatalog(): Promise<CatalogShelf[]>;
+    getEpisodes(bookId: string, filteredTitle: string): Promise<EpisodeList>;
+    getVideoUrl(episodeNum: number, filteredTitle: string, bookId: string, chapterId: string): Promise<VideoData>;
     private getRawBookshelves;
     private getBookIdFromSearch;
     private parseShelfData;
-    private enrichWithBookIds;
-    getDramaDub(): Promise<{
-        data: BookshelfData | null;
-        error: string | null;
-    }>;
-    getNewRelease(): Promise<{
-        data: BookshelfData | null;
-        error: string | null;
-    }>;
-    getRecommended(): Promise<{
-        data: BookshelfData | null;
-        error: string | null;
-    }>;
+    private getShelf;
+    getDramaDub(): Promise<BookshelfData>;
+    getNewRelease(): Promise<BookshelfData>;
+    getRecommended(): Promise<BookshelfData>;
     filterTitle(title: string): string;
 }
 export default ReelShortAPI;

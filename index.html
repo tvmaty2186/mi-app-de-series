@@ -34,10 +34,11 @@ input:focus,select:focus{outline:none;border-color:var(--pink)}
 .tag{border:1px solid var(--line);border-radius:20px;padding:2px 8px;font-size:10.5px}
 .tag.bad{border-color:var(--warn);color:var(--warn)}
 .tag.good{border-color:var(--ok);color:var(--ok)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;align-items:start}
 .card{cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;border-radius:10px}
 .thumb{aspect-ratio:2/3;border-radius:10px;border:1px solid var(--line);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .card:hover .thumb,.card:focus-visible .thumb{border-color:var(--pink)}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ini{font-size:26px;font-weight:800;color:rgba(255,255,255,.5);letter-spacing:-1px}
 .ct{font-size:12px;margin-top:6px;line-height:1.3;color:#cfcfdb}
 .ce{font-size:10.5px;color:var(--mut);margin-top:2px}
@@ -57,6 +58,9 @@ input:focus,select:focus{outline:none;border-color:var(--pink)}
 .rowbtns{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
 .eps{display:flex;flex-wrap:wrap;gap:7px}
 .ep{padding:7px 11px;font-size:12px}
+.ep.on{border-color:var(--pink);color:var(--pink)}
+.ep.paid{opacity:.5}
+a.small{border:1px solid var(--line);border-radius:9px;color:var(--tx);text-decoration:none}
 .player{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:16px 0}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:12.5px;flex-wrap:wrap}
 .pbtns{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap}
@@ -79,17 +83,17 @@ footer{margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wra
 </header>
 
 <div class="searchbar">
-  <input id="q" placeholder="Filtrar el catálogo..." autocomplete="off" aria-label="Filtrar catálogo local">
-  <button id="btnSearch" class="small">Buscar API</button>
+  <input id="q" placeholder="Filtrar o buscar series..." autocomplete="off" aria-label="Filtrar o buscar series">
+  <button id="btnSearch" class="small">Buscar</button>
 </div>
 
-<div class="chips" id="chips" role="group" aria-label="Géneros"></div>
+<div class="chips" id="chips" role="group" aria-label="Secciones"></div>
 
 <section id="tabFeed" aria-live="polite">
   <div class="meta">
     <span id="count"></span>
-    <span class="tag" id="sourceTag">catálogo local</span>
-    <span class="tag bad" id="hostWarn">host sin verificar</span>
+    <span class="tag" id="sourceTag"></span>
+    <button id="btnHome" class="ghost small hidden">Volver al catálogo</button>
   </div>
   <div id="grid" class="grid"></div>
   <div class="searchbar mtop hidden" id="pagerWrap">
@@ -100,52 +104,12 @@ footer{margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wra
 <section id="detail" class="hidden" aria-live="polite"></section>
 
 <section id="panelCfg" class="cfg hidden">
-  <p class="hint">La configuración ya viene cargada. Podés cambiarla y guardarla en este navegador.</p>
-
-  <div class="cfgrow"><label for="cHost">Host API</label>
-    <input id="cHost" value="https://www.reelshort.com" placeholder="https://www.reelshort.com">
-  </div>
-  <div class="cfgrow two">
-    <div><label for="cChannel">channelId</label><input id="cChannel" value="WEB41001"></div>
-    <div><label for="cVer">clientVer</label><input id="cVer" value="2.4.00"></div>
-  </div>
-  <div class="cfgrow two">
-    <div><label for="cApiVer">apiVersion</label><input id="cApiVer" value="1.0.4"></div>
-    <div><label for="cLang">lang</label><input id="cLang" value="en"></div>
-  </div>
-  <div class="cfgrow"><label for="cSecret">Secret</label><input id="cSecret" value="zj8N6zKEdrK8d1MxwHSvExdgQ868q1yT"></div>
-  <div class="cfgrow two">
-    <div><label for="cUid">uid</label><input id="cUid" value="0"></div>
-    <div><label for="cSession">session</label><input id="cSession" value=""></div>
-  </div>
-  <div class="cfgrow two">
-    <div><label for="cSkew">Desfase de reloj (s)</label><input id="cSkew" type="number" step="1" value="0"></div>
-    <div><label for="cOffset">offset inicial</label><input id="cOffset" type="number" step="1" value="0"></div>
-  </div>
-  <div class="cfgrow"><label for="cProxy">Proxy CORS</label>
-    <select id="cProxy">
-      <option value="">directo (sin proxy)</option>
-      <option value="custom">proxy propio</option>
-    </select>
-  </div>
-  <div class="cfgrow hidden" id="proxyCustomRow">
-    <label for="cProxyTpl">Plantilla de proxy</label>
-    <input id="cProxyTpl" value="" placeholder="https://tu-worker.workers.dev/?url={url}">
-  </div>
-  <p class="note" id="proxyNote"></p>
-
-  <div class="cfgrow"><label for="cSearch">Buscar</label><input id="cSearch" value="/api/v1/novel/search?keyword={q}&offset={offset}&limit={limit}"></div>
-  <div class="cfgrow"><label for="cChap">Capítulos</label><input id="cChap" value="/api/v1/novel/chapter/list?bookId={id}"></div>
-  <div class="cfgrow"><label for="cPlay">Reproducir</label><input id="cPlay" value="/api/v1/novel/chapter/play?chapterId={cid}"></div>
-
-  <div class="rowbtns">
-    <button id="btnSave" class="primary" style="margin-top:0">Guardar</button>
+  <p class="hint">Dirección del servidor <code>reelshort-api</code>. Se guarda en este navegador.</p>
+  <div class="cfgrow"><label for="cApi">Dirección de la API</label>
+    <input id="cApi" type="url" placeholder="http://localhost:3000" autocomplete="off">
   </div>
   <div class="rowbtns">
-    <button id="btnTest" class="ghost small">Probar conexión</button>
-    <button id="btnSign" class="ghost small">Ver firma</button>
-    <button id="btnExport" class="ghost small">Exportar config</button>
-    <button id="btnImport" class="ghost small">Importar config</button>
+    <button id="btnSave" class="primary" style="margin-top:0">Guardar y conectar</button>
   </div>
 </section>
 
@@ -182,7 +146,6 @@ footer{margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wra
 "use strict";
 
 const $ = s => document.querySelector(s);
-const enc = new TextEncoder();
 const MAXLOG = 200;
 
 function esc(v){
@@ -208,376 +171,274 @@ function toast(t){
   setTimeout(() => d.remove(), 2600);
 }
 function debounce(fn, ms){ let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
-function hex(buf){ return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join(""); }
 
-async function hmacSHA256(str, secret){
-  const key = await crypto.subtle.importKey("raw", enc.encode(secret), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(str));
-  return hex(sig);
+// Dirección de la API publicada. Vacía hasta que se aloje en un servidor.
+const PUBLIC_API = "";
+const IS_LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+const DEFAULT_API = IS_LOCAL ? location.origin : PUBLIC_API;
+const API_PATH = "/api/v1/reelshort";
+const OFFICIAL = "https://www.reelshort.com/es/movie/";
+
+let apiBase = localStorage.getItem("rs_api") || DEFAULT_API;
+
+class ApiError extends Error {
+  constructor(message, status){ super(message); this.status = status; }
 }
 
-const DEFAULTS = {
-  host:"https://www.reelshort.com", channel:"WEB41001", ver:"2.4.00", apiVer:"1.0.4",
-  lang:"en", secret:"zj8N6zKEdrK8d1MxwHSvExdgQ868q1yT", uid:"0", session:"",
-  skew:"0", offset:"0", proxy:"", proxyTpl:"",
-  search:"/api/v1/novel/search?keyword={q}&offset={offset}&limit={limit}",
-  chap:"/api/v1/novel/chapter/list?bookId={id}",
-  play:"/api/v1/novel/chapter/play?chapterId={cid}"
-};
-const FIELDS = {
-  host:"#cHost", channel:"#cChannel", ver:"#cVer", apiVer:"#cApiVer", lang:"#cLang",
-  secret:"#cSecret", uid:"#cUid", session:"#cSession",
-  skew:"#cSkew", offset:"#cOffset", proxy:"#cProxy", proxyTpl:"#cProxyTpl",
-  search:"#cSearch", chap:"#cChap", play:"#cPlay"
-};
-const cfg = { ...DEFAULTS };
-
-let devId = localStorage.getItem("rs_devid");
-if (!devId){ devId = Math.random().toString(36).slice(2, 14); localStorage.setItem("rs_devid", devId); }
-
-function readCfg(){
-  for (const k in FIELDS) cfg[k] = ($(FIELDS[k]).value ?? "").trim();
-  return cfg;
-}
-function writeCfg(){
-  for (const k in FIELDS) $(FIELDS[k]).value = cfg[k] ?? "";
-  syncProxyUI();
-}
-function syncProxyUI(){
-  const isCustom = cfg.proxy === "custom";
-  $("#proxyCustomRow").classList.toggle("hidden", !isCustom);
-  const note = $("#proxyNote");
-  if (cfg.proxy === ""){ note.textContent = ""; note.classList.add("hidden"); return; }
-  note.classList.remove("hidden");
-  note.textContent = "Con proxy propio el navegador no bloquea la petición.";
+async function api(path, params = {}){
+  if (!apiBase) throw new ApiError("Falta la dirección de la API", 0);
+  const qs = new URLSearchParams(params).toString();
+  const url = apiBase + API_PATH + path + (qs ? "?" + qs : "");
+  log("GET", url);
+  let res;
+  try { res = await fetch(url); }
+  catch { throw new ApiError("No se pudo conectar con la API", 0); }
+  const data = await res.json().catch(() => null);
+  log("respuesta:", res.status, data && data.error ? data.error : "ok");
+  if (res.ok && data) return data;
+  const msg = { 402: "Episodio pago", 404: "No encontrado", 502: "ReelShort no respondió" }[res.status];
+  throw new ApiError(msg || `Error ${res.status}`, res.status);
 }
 
-function buildCanonical(params){
-  const entries = Object.entries(params)
-    .filter(([k,v]) => v !== "" && v !== null && v !== undefined && v !== "null")
-    .map(([k,v]) => [k, typeof v === "object" ? JSON.stringify(v) : String(v)])
-    .sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0);
-  return entries.map(([k,v]) => `${k}=${v}`).join("&");
+const DEMO = [
+  {id:"11", title:"Married to the Mafia", eps:12},
+  {id:"12", title:"The Substitute Bride", eps:10},
+  {id:"13", title:"Revenge of the CEO", eps:15},
+  {id:"14", title:"My Secret Billionaire Husband", eps:8},
+  {id:"15", title:"The Hidden Heiress", eps:11},
+  {id:"16", title:"Fake Marriage, Real Love", eps:9},
+  {id:"17", title:"The CEO's Secret Baby", eps:14},
+  {id:"18", title:"Love After Divorce", eps:7}
+].map(x => ({ ...x, demo:true, slug:"", pic:"", desc:"", shelves:[] }));
+
+// mode: "demo" | "catalog" | "search"
+const state = { mode:"demo", filter:"", shelf:"", items:DEMO, catalog:null, query:"", page:1, pages:1 };
+// Descarta respuestas que llegan tarde, cuando ya se pidió otra cosa.
+let listReq = 0, detailReq = 0, playReq = 0;
+let hls = null, currentUrl = "";
+
+function toItem(b){
+  return { id:b.book_id, slug:b.filtered_title, title:b.book_title, pic:b.book_pic,
+    eps:b.chapter_count, desc:b.special_desc, shelves:[] };
 }
-
-async function makeHeaders(method, path, bodyObj = null){
-  const ts = Math.floor(Date.now()/1000) + parseInt(cfg.skew || "0", 10);
-  const headers = {
-    "apiVersion": cfg.apiVer,
-    "channelId": cfg.channel,
-    "clientVer": cfg.ver,
-    "devId": devId,
-    "lang": cfg.lang,
-    "ts": String(ts),
-    "uid": cfg.uid || "0",
-    "session": cfg.session || ""
-  };
-  const payload = { ...headers, ...(bodyObj || {}) };
-  const canonical = buildCanonical(payload);
-  log("canonical:", canonical);
-  const sign = await hmacSHA256(canonical, cfg.secret);
-  log("sign:", sign);
-  headers["sign"] = sign;
-  return headers;
-}
-
-function proxyUrl(url){
-  if (!cfg.proxy) return url;
-  if (cfg.proxy === "custom"){
-    return (cfg.proxyTpl || "").replace("{url}", encodeURIComponent(url));
-  }
-  return cfg.proxy.replace("{url}", encodeURIComponent(url));
-}
-
-async function apiFetch(path, {method = "GET", body = null} = {}){
-  const url = cfg.host.replace(/\/$/,"") + path;
-  const headers = await makeHeaders(method, path, body);
-  const opts = { method, headers: { ...headers } };
-  if (body){
-    opts.headers["Content-Type"] = "application/json";
-    opts.body = JSON.stringify(body);
-  }
-  const finalUrl = proxyUrl(url);
-  log("fetch:", method, finalUrl);
-  const res = await fetch(finalUrl, opts);
-  const text = await res.text();
-  log("status:", res.status, "body:", text.slice(0, 500));
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0,200)}`);
-  try { return JSON.parse(text); } catch { return text; }
-}
-
-const LOCAL = [
-  {id:"11", title:"Married to the Mafia", genre:"romance", eps:12},
-  {id:"12", title:"The Substitute Bride", genre:"romance", eps:10},
-  {id:"13", title:"Revenge of the CEO", genre:"drama", eps:15},
-  {id:"14", title:"My Secret Billionaire Husband", genre:"romance", eps:8},
-  {id:"15", title:"The Hidden Heiress", genre:"drama", eps:11},
-  {id:"16", title:"Fake Marriage, Real Love", genre:"romance", eps:9},
-  {id:"17", title:"The CEO's Secret Baby", genre:"drama", eps:14},
-  {id:"18", title:"Love After Divorce", genre:"romance", eps:7}
-];
-
-let state = { filter:"", genre:"", items:[...LOCAL], offset:0 };
 
 function coverColor(t){
   const h = hash(t) % 360;
   return `linear-gradient(135deg,hsl(${h},45%,25%),hsl(${(h+40)%360},45%,15%))`;
 }
+function render(){
+  renderChips();
+  renderGrid();
+  $("#sourceTag").textContent = state.mode === "search" ? `búsqueda: ${state.query}`
+    : state.mode === "catalog" ? "catálogo ReelShort" : "catálogo de demostración";
+  $("#sourceTag").className = "tag " + (state.mode === "demo" ? "bad" : "good");
+  $("#btnHome").classList.toggle("hidden", state.mode !== "search");
+  $("#pagerWrap").classList.toggle("hidden", state.mode !== "search" || state.page >= state.pages);
+}
 function renderChips(){
-  const genres = [...new Set(state.items.map(x => x.genre).filter(Boolean))];
+  const names = [...new Set(state.items.flatMap(x => x.shelves))];
   const wrap = $("#chips");
-  wrap.innerHTML = `<button class="chip ${state.genre===""?"on":""}" data-g="">Todos</button>` +
-    genres.map(g => `<button class="chip ${state.genre===g?"on":""}" data-g="${esc(g)}">${esc(g)}</button>`).join("");
+  wrap.classList.toggle("hidden", !names.length);
+  wrap.innerHTML = ["", ...names].map(n =>
+    `<button class="chip ${state.shelf===n?"on":""}" aria-pressed="${state.shelf===n}" data-s="${esc(n)}">${esc(n || "Todos")}</button>`
+  ).join("");
   wrap.querySelectorAll(".chip").forEach(b => b.onclick = () => {
-    state.genre = b.dataset.g;
+    state.shelf = b.dataset.s;
     renderChips();
     renderGrid();
   });
 }
+function norm(t){ return t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
 function renderGrid(){
-  const q = state.filter.toLowerCase();
+  // En una búsqueda los resultados ya vienen filtrados por ReelShort.
+  const q = state.mode === "search" ? "" : norm(state.filter);
   const items = state.items.filter(x =>
-    (!state.genre || x.genre === state.genre) &&
-    (!q || (x.title||"").toLowerCase().includes(q))
+    (!state.shelf || x.shelves.includes(state.shelf)) && (!q || norm(x.title).includes(q))
   );
   $("#count").textContent = `${items.length} series`;
   const grid = $("#grid");
   if (!items.length){
-    grid.innerHTML = `<div class="empty">No hay resultados.<br>Probá con "Buscar API".</div>`;
+    grid.innerHTML = `<div class="empty">No hay resultados.${state.mode === "search" ? "" : `<br>Probá con "Buscar".`}</div>`;
     return;
   }
   grid.innerHTML = items.map(x => `
     <button class="card" data-id="${esc(x.id)}">
       <div class="thumb" style="background:${coverColor(x.title)}">
         <span class="ini">${esc(initials(x.title))}</span>
+        ${x.pic ? `<img src="${esc(x.pic)}" alt="" loading="lazy">` : ""}
       </div>
       <div class="ct">${esc(x.title)}</div>
       <div class="ce">${x.eps ? esc(x.eps)+" cap." : ""}</div>
     </button>
   `).join("");
   grid.querySelectorAll(".card").forEach(b => b.onclick = () => openDetail(b.dataset.id));
+  // Si una portada no carga, quedan las iniciales.
+  grid.querySelectorAll("img").forEach(i => i.onerror = () => i.remove());
+}
+
+function showCatalog(){
+  listReq++;
+  Object.assign(state, { mode: state.catalog ? "catalog" : "demo", items: state.catalog || DEMO, shelf:"", filter:"" });
+  $("#q").value = "";
+  render();
+}
+async function loadCatalog(){
+  const req = ++listReq;
+  $("#sourceTag").textContent = "cargando...";
+  try {
+    const { shelves } = await api("/catalog");
+    if (req !== listReq) return;
+    const byId = new Map();
+    for (const s of shelves) for (const b of s.books){
+      if (!byId.has(b.book_id)) byId.set(b.book_id, toItem(b));
+      byId.get(b.book_id).shelves.push(s.name);
+    }
+    state.catalog = [...byId.values()];
+    showCatalog();
+  } catch(e){
+    if (req !== listReq) return;
+    state.catalog = null;
+    showCatalog();
+    toast(e.message);
+  }
+}
+async function searchApi(q, page){
+  const req = ++listReq;
+  $("#sourceTag").textContent = "buscando...";
+  try {
+    const data = await api("/search", { keywords:q, page });
+    if (req !== listReq) return;
+    const prev = page > 1 ? state.items : [];
+    const seen = new Set(prev.map(x => x.id));
+    const items = [...prev, ...data.results.map(toItem).filter(x => !seen.has(x.id))];
+    Object.assign(state, { mode:"search", items, shelf:"", query:q, page, pages:data.total_pages });
+    render();
+  } catch(e){
+    if (req !== listReq) return;
+    render();
+    toast("Búsqueda: " + e.message);
+  }
 }
 
 async function openDetail(id){
-  const item = state.items.find(x => x.id === id) || {id, title:"?", genre:""};
+  const item = state.items.find(x => x.id === id);
+  if (!item) return;
+  const req = ++detailReq;
   const detail = $("#detail");
   detail.classList.remove("hidden");
   detail.innerHTML = `
     <h2>${esc(item.title)}</h2>
-    <div class="dmeta"><span>${esc(item.genre)}</span>${item.eps?`<span>${esc(item.eps)} capítulos</span>`:""}</div>
-    <p class="syn">Cargando capítulos...</p>
-    <div class="rowbtns">
-      <button id="btnLoadEps" class="small">Cargar capítulos de la API</button>
-      <button id="btnCloseDetail" class="ghost small">Cerrar</button>
-    </div>
-    <div class="eps" id="eps"></div>
+    <div class="dmeta">${item.eps ? `<span>${esc(item.eps)} capítulos</span>` : ""}</div>
+    <p class="syn">${esc(item.desc)}</p>
+    <div class="eps" id="eps">${item.demo ? "Serie de demostración: conectá la API para ver series reales." : "Cargando capítulos..."}</div>
+    <div class="rowbtns"><button id="btnCloseDetail" class="ghost small">Cerrar</button></div>
   `;
-  $("#btnCloseDetail").onclick = () => detail.classList.add("hidden");
-  $("#btnLoadEps").onclick = () => loadChapters(id);
+  $("#btnCloseDetail").onclick = () => { detailReq++; detail.classList.add("hidden"); };
   detail.scrollIntoView({behavior:"smooth"});
+  if (item.demo) return;
+  try {
+    const book = await api("/episodes/" + encodeURIComponent(item.id), { filtered_title:item.slug });
+    if (req !== detailReq) return;
+    renderEpisodes(book);
+  } catch(e){
+    if (req === detailReq) $("#eps").textContent = e.message;
+  }
 }
-
-async function loadChapters(bookId){
+function renderEpisodes(book){
   const box = $("#eps");
-  box.innerHTML = "Cargando...";
+  const paid = book.episodes.filter(e => e.paid).length;
+  if (book.special_desc) $("#detail .syn").textContent = book.special_desc;
+  box.innerHTML = book.episodes.map((e, i) =>
+    `<button class="ep ${e.paid?"paid":""}" data-i="${i}" ${e.paid?`disabled title="Episodio pago"`:""}>${e.paid?"🔒 ":""}Cap. ${esc(e.episode)}</button>`
+  ).join("") || "Sin capítulos.";
+  box.querySelectorAll(".ep").forEach(b => b.onclick = () => playEpisode(book, book.episodes[b.dataset.i], b));
+  if (paid){
+    const url = OFFICIAL + encodeURIComponent(`${book.filtered_title}-${book.book_id}`);
+    box.insertAdjacentHTML("afterend", `<p class="note">${paid} capítulos son pagos y se ven en ReelShort.</p>
+      <div class="rowbtns"><a class="small" href="${esc(url)}" target="_blank" rel="noopener">Ver en ReelShort</a></div>`);
+  }
+}
+async function playEpisode(book, ep, btn){
+  const req = ++playReq;
   try {
-    const path = cfg.chap.replace("{id}", encodeURIComponent(bookId));
-    const data = await apiFetch(path);
-    const list = walkFind(data, "chapter") || walkFind(data, "list") || [];
-    if (!Array.isArray(list) || !list.length){
-      box.innerHTML = "<span>Sin capítulos en la respuesta. Revisá el log.</span>";
-      return;
-    }
-    box.innerHTML = list.map(c => {
-      const cid = c.id ?? c.chapterId ?? c.cid;
-      const num = c.index ?? c.number ?? c.chapterIndex ?? "?";
-      return `<button class="ep" data-cid="${esc(cid)}">Cap. ${esc(num)}</button>`;
-    }).join("");
-    box.querySelectorAll(".ep").forEach(b => b.onclick = () => playChapter(b.dataset.cid));
+    const v = await api(`/video/${encodeURIComponent(book.book_id)}/${ep.episode}`,
+      { filtered_title:book.filtered_title, chapter_id:ep.chapter_id });
+    if (req !== playReq) return;
+    document.querySelectorAll(".ep.on").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    playUrl(v.video_url, `${book.book_title} · Cap. ${ep.episode}`);
   } catch(e){
-    box.innerHTML = `<span>Error: ${esc(e.message)}</span>`;
+    if (req === playReq) toast(e.message);
   }
 }
 
-async function playChapter(cid){
-  try {
-    const path = cfg.play.replace("{cid}", encodeURIComponent(cid));
-    const data = await apiFetch(path);
-    const url = findPlay(data);
-    if (!url) return toast("No se encontró .m3u8 en la respuesta");
-    playUrl(url);
-  } catch(e){
-    toast("Error: " + e.message);
-  }
+function stopVideo(){
+  if (hls){ hls.destroy(); hls = null; }
+  const v = $("#video");
+  v.pause(); v.removeAttribute("src"); v.load();
+  currentUrl = "";
 }
-function findPlay(data){
-  const urls = [];
-  walk(data, v => {
-    if (typeof v === "string" && /\.m3u8(\?|$)/i.test(v)) urls.push(v);
-  });
-  if (!urls.length) return null;
-  const score = u => {
-    let s = 0;
-    if (/trailer|preview|teaser/i.test(u)) s -= 10;
-    if (/master|playlist|index/i.test(u)) s += 5;
-    return s;
-  };
-  urls.sort((a,b) => score(b) - score(a));
-  return urls[0];
-}
-function walk(obj, fn){
-  if (!obj || typeof obj !== "object") return;
-  for (const k in obj){
-    const v = obj[k];
-    if (v && typeof v === "object") walk(v, fn);
-    else fn(v, k);
-  }
-}
-function walkFind(obj, keyHint){
-  let found = null;
-  walk(obj, (v, k) => {
-    if (found) return;
-    if (k === keyHint && Array.isArray(v)) found = v;
-  });
-  return found;
-}
-function playUrl(url){
-  const player = $("#player");
+function playUrl(url, title){
+  stopVideo();
+  currentUrl = url;
+  const player = $("#player"), video = $("#video");
   player.classList.remove("hidden");
-  const video = $("#video");
-  $("#pTitle").textContent = url.split("/").pop();
+  $("#pTitle").textContent = title || url.split("/").pop();
   if (window.Hls && Hls.isSupported()){
-    const hls = new Hls();
+    hls = new Hls();
+    hls.on(Hls.Events.ERROR, (_, d) => {
+      log("video:", d.type, d.details);
+      if (d.fatal) toast("No se pudo reproducir el video");
+    });
     hls.loadSource(url);
     hls.attachMedia(video);
   } else {
     video.src = url;
   }
+  video.play().catch(() => {}); // El navegador puede exigir un toque.
   player.scrollIntoView({behavior:"smooth"});
-}
-
-async function searchApi(q){
-  const offset = state.offset;
-  const path = cfg.search
-    .replace("{q}", encodeURIComponent(q))
-    .replace("{offset}", offset)
-    .replace("{limit}", "20");
-  try {
-    const data = await apiFetch(path);
-    const list = walkFind(data, "list") || walkFind(data, "books") || walkFind(data, "novels") || [];
-    if (!Array.isArray(list)) return toast("Respuesta sin lista reconocible");
-    const mapped = list.map(x => ({
-      id: String(x.id ?? x.bookId ?? x.novelId ?? ""),
-      title: x.title ?? x.name ?? x.bookName ?? "?",
-      genre: x.genre ?? x.category ?? "",
-      eps: x.chapterCount ?? x.eps ?? null
-    })).filter(x => x.id);
-    state.items = mapped;
-    state.offset = offset + mapped.length;
-    $("#sourceTag").textContent = "resultados API";
-    renderChips();
-    renderGrid();
-  } catch(e){
-    toast("Error búsqueda: " + e.message);
-  }
 }
 
 $("#q").addEventListener("input", debounce(e => {
   state.filter = e.target.value.trim();
-  renderGrid();
+  if (state.mode !== "search") renderGrid();
 }, 150));
-
-$("#btnSearch").onclick = () => {
+function startSearch(){
   const q = $("#q").value.trim();
   if (!q) return toast("Escribí algo para buscar");
-  state.offset = 0;
-  searchApi(q);
-};
+  searchApi(q, 1);
+}
+$("#btnSearch").onclick = startSearch;
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") startSearch(); });
+$("#btnMore").onclick = () => searchApi(state.query, state.page + 1);
+$("#btnHome").onclick = showCatalog;
 
-$("#btnMore").onclick = () => {
-  const q = $("#q").value.trim();
-  if (!q) return;
-  searchApi(q);
-};
-
-$("#btnCfg").onclick = () => {
-  const p = $("#panelCfg");
-  p.classList.toggle("hidden");
-  $("#btnCfg").setAttribute("aria-expanded", !p.classList.contains("hidden"));
-};
-
+function toggleCfg(open){
+  $("#panelCfg").classList.toggle("hidden", !open);
+  $("#btnCfg").setAttribute("aria-expanded", open);
+}
+$("#btnCfg").onclick = () => toggleCfg($("#panelCfg").classList.contains("hidden"));
 $("#btnSave").onclick = () => {
-  readCfg();
-  localStorage.setItem("rs_cfg", JSON.stringify(cfg));
-  toast("Config guardada");
+  const v = $("#cApi").value.trim().replace(/\/+$/,"");
+  if (v && !/^https?:\/\//i.test(v)) return toast("La dirección debe empezar con http:// o https://");
+  if (v) localStorage.setItem("rs_api", v); else localStorage.removeItem("rs_api");
+  apiBase = v || DEFAULT_API;
+  $("#cApi").value = apiBase;
+  loadCatalog();
 };
-
 $("#btnReset").onclick = () => {
-  localStorage.removeItem("rs_cfg");
-  Object.assign(cfg, DEFAULTS);
-  writeCfg();
-  toast("Config borrada");
+  localStorage.removeItem("rs_api");
+  apiBase = DEFAULT_API;
+  $("#cApi").value = apiBase;
+  loadCatalog();
 };
-
-$("#btnTest").onclick = async () => {
-  readCfg();
-  try {
-    const r = await apiFetch("/api/v1/novel/search?keyword=love&offset=0&limit=1");
-    log("test ok:", r);
-    toast("Conexión OK");
-  } catch(e){
-    toast("Fallo: " + e.message);
-  }
-};
-
-$("#btnSign").onclick = async () => {
-  readCfg();
-  const h = await makeHeaders("GET", "/api/v1/novel/search");
-  log("headers de prueba:", h);
-  toast("Firma en Diagnóstico");
-};
-
-$("#btnExport").onclick = () => {
-  readCfg();
-  const blob = new Blob([JSON.stringify(cfg, null, 2)], {type:"application/json"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "series-config.json";
-  a.click();
-};
-
-$("#btnImport").onclick = () => {
-  const inp = document.createElement("input");
-  inp.type = "file";
-  inp.accept = ".json";
-  inp.onchange = async () => {
-    const f = inp.files[0];
-    if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      Object.assign(cfg, DEFAULTS, data);
-      writeCfg();
-      localStorage.setItem("rs_cfg", JSON.stringify(cfg));
-      toast("Config importada");
-    } catch(e){ toast("JSON inválido"); }
-  };
-  inp.click();
-};
-
 $("#btnLog").onclick = () => {
   $("#tabLog").classList.toggle("hidden");
   if (!$("#tabLog").classList.contains("hidden")) $("#tabLog").scrollIntoView({behavior:"smooth"});
 };
-
-$("#btnClose").onclick = () => {
-  $("#player").classList.add("hidden");
-  const v = $("#video");
-  v.pause(); v.src = "";
-};
-$("#btnCopy").onclick = () => {
-  navigator.clipboard.writeText($("#video").src).then(()=>toast("Copiado"));
-};
-$("#btnTab").onclick = () => window.open($("#video").src, "_blank");
+$("#btnClose").onclick = () => { playReq++; stopVideo(); $("#player").classList.add("hidden"); };
+$("#btnCopy").onclick = () => navigator.clipboard.writeText(currentUrl).then(() => toast("Copiado"));
+$("#btnTab").onclick = () => window.open(currentUrl, "_blank", "noopener");
 $("#btnPlayManual").onclick = () => {
   const u = $("#m3u8").value.trim();
   if (u) playUrl(u);
@@ -588,16 +449,13 @@ $("#pAspect").onchange = e => {
   if (e.target.value !== "auto") v.classList.add(e.target.value);
 };
 
-(function init(){
-  try {
-    const saved = JSON.parse(localStorage.getItem("rs_cfg") || "{}");
-    Object.assign(cfg, DEFAULTS, saved);
-  } catch {}
-  writeCfg();
-  renderChips();
-  renderGrid();
-  log("init ok, host:", cfg.host);
-})();
+// Restos de la versión anterior, que guardaba la clave de firma.
+localStorage.removeItem("rs_cfg");
+localStorage.removeItem("rs_devid");
+
+$("#cApi").value = apiBase;
+render();
+if (apiBase) loadCatalog(); else toggleCfg(true);
 </script>
 </body>
 </html>

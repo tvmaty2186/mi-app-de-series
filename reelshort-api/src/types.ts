@@ -4,11 +4,13 @@ export interface SearchResult {
   filtered_title: string;
   book_pic: string;
   chapter_count: number;
+  special_desc: string;
 }
 
 export interface Episode {
   episode: number;
   chapter_id: string;
+  paid: boolean;
 }
 
 export interface VideoData {
@@ -45,4 +47,25 @@ export interface BookInfoFull {
 export interface BookshelfData {
   bookshelf_name: string;
   books: BookInfoFull[];
+}
+
+export interface SearchPage {
+  results: SearchResult[];
+  page: number;
+  total_pages: number;
+}
+
+export interface CatalogShelf {
+  name: string;
+  books: SearchResult[];
+}
+
+export interface EpisodeList {
+  book_id: string;
+  filtered_title: string;
+  book_title: string;
+  special_desc: string;
+  /** Primer episodio pago; 0 si la serie es gratis entera. */
+  paid_start: number;
+  episodes: Episode[];
 }

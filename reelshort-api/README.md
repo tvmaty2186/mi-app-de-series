@@ -3,6 +3,11 @@
 API proxy/scraper for [reelshort.com](https://www.reelshort.com) — a Chinese drama streaming platform.  
 Built with **TypeScript + Express**.
 
+> **Copia modificada** de [wanglinsaputra/Rest-Api-ReelShort](https://github.com/wanglinsaputra/Rest-Api-ReelShort)
+> (commit `95d04d0`, licencia MIT). Diferencias con lo que describe este README:
+> español por defecto, ruta `/catalog`, `page` en `/search`, campo `paid` en los
+> episodios, error 402 en episodios pagos, 502 si falla ReelShort y CORS limitado.
+
 ## Stack
 
 | Layer | Technology |

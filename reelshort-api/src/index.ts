@@ -1,8 +1,20 @@
+import { existsSync } from 'fs';
+import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import swaggerUi from 'swagger-ui-express';
 import ReelShortAPI from './reelshort';
 import createRouter from './routes';
+
+// Páginas que pueden usar la API desde el navegador.
+const ALLOWED_ORIGINS = (
+  process.env.ALLOWED_ORIGINS || 'https://tvmaty2186.github.io'
+)
+  .split(',')
+  .map((o) => o.trim());
+
+// La app, para abrirla desde este mismo servidor cuando corre en el repositorio.
+const APP_HTML = path.resolve(__dirname, '../../index.html');
 
 async function createApp() {
   const client = new ReelShortAPI();
@@ -10,7 +22,7 @@ async function createApp() {
 
   const app = express();
 
-  app.use(cors());
+  app.use(cors({ origin: ALLOWED_ORIGINS }));
   app.use(express.json());
 
   const swaggerSpec = {
@@ -22,11 +34,21 @@ async function createApp() {
     },
     servers: [{ url: '/api/v1' }],
     paths: {
+      '/reelshort/catalog': {
+        get: {
+          tags: ['ReelShort'],
+          summary: 'Todas las secciones de la portada',
+          responses: { '200': { description: 'Secciones con sus series' } },
+        },
+      },
       '/reelshort/search': {
         get: {
           tags: ['ReelShort'],
           summary: 'Cari drama',
-          parameters: [{ name: 'keywords', in: 'query', required: true, schema: { type: 'string' } }],
+          parameters: [
+            { name: 'keywords', in: 'query', required: true, schema: { type: 'string' } },
+            { name: 'page', in: 'query', required: false, schema: { type: 'integer' } },
+          ],
           responses: { '200': { description: 'Daftar drama ditemukan' }, '400': { description: 'Keywords required' } },
         },
       },
@@ -51,7 +73,7 @@ async function createApp() {
             { name: 'filtered_title', in: 'query', required: true, schema: { type: 'string' } },
             { name: 'chapter_id', in: 'query', required: true, schema: { type: 'string' } },
           ],
-          responses: { '200': { description: 'URL video' }, '400': { description: 'filtered_title and chapter_id required' } },
+          responses: { '200': { description: 'URL video' }, '402': { description: 'Episodio pago' }, '400': { description: 'filtered_title and chapter_id required' } },
         },
       },
       '/reelshort/dramadub': {
@@ -83,6 +105,10 @@ async function createApp() {
   app.use('/api/v1/reelshort', router);
 
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+  if (existsSync(APP_HTML)) {
+    app.get('/', (_req, res) => res.sendFile(APP_HTML));
+  }
 
   return app;
 }
