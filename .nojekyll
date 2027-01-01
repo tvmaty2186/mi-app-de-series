@@ -1,0 +1,3 @@
+git add index.html README.md .nojekyll
+git commit -m "Reescritura: escape de HTML, resolución de bookId, candidatos puntuados, proxy configurable"
+git push
